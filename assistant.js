@@ -152,14 +152,20 @@ async function fetchBibleSnippet(ref) {
   return { translation: 'World English Bible (WEB)', verses };
 }
 
+function safeWikiLang(code) {
+  const s = String(code || 'en').trim().toLowerCase();
+  return /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(s) ? s : 'en';
+}
+
 async function fetchWikiAnswer(query, wikiLang = 'en') {
+  const host = safeWikiLang(wikiLang);
   const qs = new URLSearchParams({
     action: 'query',
     format: 'json',
     formatversion: '2',
     origin: '*',
     generator: 'search',
-    gsrsearch: wikiLang === 'en' ? `${query} Catholic` : query,
+    gsrsearch: host === 'en' ? `${query} Catholic` : query,
     gsrlimit: '2',
     prop: 'pageimages|extracts|description|info',
     inprop: 'url',
@@ -170,7 +176,7 @@ async function fetchWikiAnswer(query, wikiLang = 'en') {
     exchars: '460',
     exlimit: '2'
   });
-  const resp = await fetch(`https://${wikiLang}.wikipedia.org/w/api.php?${qs.toString()}`);
+  const resp = await fetch(`https://${host}.wikipedia.org/w/api.php?${qs.toString()}`);
   if (!resp.ok) return null;
   const data = await resp.json();
   const pages = (data.query?.pages || []).sort((a, b) => (a.index || 0) - (b.index || 0));
@@ -316,7 +322,7 @@ export async function answerQuestion(rawQuery, wikiLang = 'en') {
     const wikiPage = await fetchWikiAnswer(q, wikiLang || 'en');
     if (wikiPage && wikiPage.extract) {
       const thumb = wikiPage.thumbnail?.source ? wikiPage.thumbnail.source.split('?')[0] : null;
-      const srcUrl = wikiPage.fullurl || `https://${wikiLang || 'en'}.wikipedia.org/wiki/${encodeURIComponent(wikiPage.title.replace(/ /g, '_'))}`;
+      const srcUrl = wikiPage.fullurl || `https://${safeWikiLang(wikiLang)}.wikipedia.org/wiki/${encodeURIComponent(wikiPage.title.replace(/ /g, '_'))}`;
       return {
         html: `
           <div class="ai-saint-preview">

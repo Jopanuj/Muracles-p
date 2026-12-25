@@ -22,11 +22,14 @@ jobs:
           node-version: "22"
 
       - name: Run JavaScript syntax check
-        run: node --check app.js
+        run: |
+          node --check app.js
+          node --check assistant.js
 
-      - name: Validate saints, Bible & languages integrity
+      - name: Validate saints, Bible, languages & 14k catalog integrity
         run: |
           node --input-type=module -e "
+            import fs from 'fs';
             import { SAINTS, MIRACLE_SPOTLIGHTS } from './data/index.js';
             import { CATHOLIC_BIBLE_BOOKS } from './data/bible-index.js';
             import { WORLD_LANGUAGES } from './data/i18n.js';
@@ -42,13 +45,26 @@ jobs:
               }
             }
             if (CATHOLIC_BIBLE_BOOKS.length !== 73) throw new Error('Expected 73 Catholic Bible books');
-            console.log('Verified', SAINTS.length, 'saints,', MIRACLE_SPOTLIGHTS.length, 'spotlights,', CATHOLIC_BIBLE_BOOKS.length, 'Bible books,', WORLD_LANGUAGES.length, 'languages.');
+            const catalog = JSON.parse(fs.readFileSync('./data/catalog-10k.json', 'utf8'));
+            if (catalog.total !== catalog.entries.length || catalog.total < 10000) {
+              throw new Error('Catalog integrity check failed: ' + catalog.total);
+            }
+            console.log('Verified', SAINTS.length, 'saints,', MIRACLE_SPOTLIGHTS.length, 'spotlights,', CATHOLIC_BIBLE_BOOKS.length, 'Bible books,', WORLD_LANGUAGES.length, 'languages,', catalog.total, 'catalog entries.');
           "
 
-      - name: Ensure no inline event handlers exist in HTML/JS
+      - name: Static XSS, CSP & external link security checks
         run: |
-          if grep -E '\son(error|click|load|submit|change|input)=' index.html app.js; then
+          if grep -E '\son(error|click|load|submit|change|input)=' index.html app.js assistant.js; then
             echo "Found forbidden inline event handler!"
             exit 1
           fi
-          echo "CSP check passed: no inline event handlers found."
+          if grep -E '\b(eval\(|new Function\(|document\.write\()' app.js assistant.js; then
+            echo "Found forbidden dangerous JavaScript sink!"
+            exit 1
+          fi
+          # Ensure every target="_blank" link in HTML/JS carries rel="noopener noreferrer"
+          if grep -n 'target="_blank"' index.html app.js assistant.js | grep -v 'noopener'; then
+            echo "Found target=_blank link missing rel=noopener noreferrer!"
+            exit 1
+          fi
+          echo "Security checks passed."

@@ -82,7 +82,7 @@ function formatRichText(str) {
 function safeHttpUrl(url, fallback = '') {
   if (!url) return fallback;
   const trimmed = String(url).trim();
-  if (trimmed.startsWith('./') || trimmed.startsWith('/')) {
+  if (trimmed.startsWith('./') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
     return escapeHtml(trimmed);
   }
   try {
@@ -807,9 +807,14 @@ function stepBibleChapter(delta) {
 // =====================================================================
 // UNIVERSAL 10,000+ LIVE SAINTS & MIRACLES EXPLORER (MULTILINGUAL!)
 // =====================================================================
+function safeWikiLang(code) {
+  const s = String(code || 'en').trim().toLowerCase();
+  return /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(s) ? s : 'en';
+}
+
 function normalizeDirectWikiPage(p, wikiLang) {
   const imgFile = p.pageimage || null;
-  const host = wikiLang || 'en';
+  const host = safeWikiLang(wikiLang);
   return {
     title: p.title || '',
     extract: (p.extract || '').trim(),
@@ -822,8 +827,9 @@ function normalizeDirectWikiPage(p, wikiLang) {
 }
 
 async function fetchWikiDirect(directParams, wikiLang = 'en') {
+  const host = safeWikiLang(wikiLang);
   const qs = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...directParams });
-  const resp = await fetch(`https://${wikiLang}.wikipedia.org/w/api.php?${qs.toString()}`);
+  const resp = await fetch(`https://${host}.wikipedia.org/w/api.php?${qs.toString()}`);
   if (!resp.ok) throw new Error('Archive unavailable');
   return await resp.json();
 }
