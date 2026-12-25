@@ -1,6 +1,6 @@
 # Security Policy
 
-Thank you for helping keep **Sanctoralis** (`miraclesp.xyz`) safe and reliable.
+Thank you for helping keep **Sanctoralis** (`jionuj.github.io/Muracles-p`) safe and reliable.
 
 ## Security Architecture
 - **No user logins, passwords, or stored personal data** — zero authentication surface or database exposure.

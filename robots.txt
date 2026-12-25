@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://miraclesp.xyz/sitemap.xml
+Sitemap: https://jionuj.github.io/Muracles-p/sitemap.xml
