@@ -1,7 +1,7 @@
 # Sanctoralis — Catholic Saints & Miracles Archive
 
 An illustrated, mobile-friendly Catholic saints encyclopedia and miracle archive built with clean HTML, CSS, and vanilla ES modules, hosted live on **GitHub Pages**:
-`https://jionuj.github.io/Muracles-p/`
+`https://miraclesp.xyz/`
 
 ## Features
 - **73 Deeply Curated Flagship Saints** & **118 Miracles Explained** spanning 5 historical eras (`Apostolic`, `Early Church`, `Medieval`, `Early Modern`, and `Modern & Contemporary`) across every continent—including Indian saints and 2025 canonizations (**St. Carlo Acutis**, **St. Pier Giorgio Frassati**).
