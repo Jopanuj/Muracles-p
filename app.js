@@ -184,8 +184,93 @@ function initScrollExperience() {
 }
 
 // =====================================================================
-// WORLD LANGUAGE SWITCHER (109 LANGUAGES + 16 INSTANT UI PACKS)
+// WORLD LANGUAGE SWITCHER (REAL FULL-PAGE TRANSLATION · 109 LANGUAGES)
+// Automatically translates EVERY word on the page (saint cards, stories,
+// miracles, Bible verses, modals, buttons, and footer) via the official
+// Google Website Translate engine while keeping Sanctoralis' clean UI.
 // =====================================================================
+const RTL_LANGS = new Set(['ar', 'ur', 'he', 'fa', 'ps', 'sd', 'yi', 'ku']);
+let gtScriptRequested = false;
+let gtReady = false;
+let gtPendingLang = null;
+
+function setGoogTransCookie(code) {
+  const val = code === 'en' ? '' : `/en/${code}`;
+  const host = location.hostname;
+  const expiry = code === 'en' ? 'expires=Thu, 01 Jan 1970 00:00:00 UTC;' : '';
+  document.cookie = `googtrans=${val}; ${expiry} path=/; SameSite=Lax`;
+  if (host && host.includes('.')) {
+    document.cookie = `googtrans=${val}; ${expiry} path=/; domain=.${host}; SameSite=Lax`;
+  }
+}
+
+function getSavedGoogTransLang() {
+  const match = document.cookie.match(/(?:^|;\s*)googtrans=\/[a-zA-Z-]+\/([a-zA-Z-]+)/);
+  return match ? match[1] : null;
+}
+
+function triggerGoogleCombo(code, attempts = 0) {
+  const combo = document.querySelector('.goog-te-combo');
+  if (combo) {
+    combo.value = code === 'en' ? '' : code;
+    combo.dispatchEvent(new Event('change'));
+    return true;
+  }
+  if (attempts < 28) {
+    window.setTimeout(() => triggerGoogleCombo(code, attempts + 1), 220);
+    return false;
+  }
+  return false;
+}
+
+window.sanctoralisInitGoogleTranslate = function () {
+  if (!window.google || !window.google.translate) return;
+  try {
+    new window.google.translate.TranslateElement({
+      pageLanguage: 'en',
+      autoDisplay: false,
+      multilanguagePage: true
+    }, 'google_translate_element');
+    gtReady = true;
+    if (gtPendingLang && gtPendingLang !== 'en') {
+      window.setTimeout(() => triggerGoogleCombo(gtPendingLang, 0), 250);
+    }
+  } catch {
+    // Graceful fallback handled by toast/link
+  }
+};
+
+function ensureGoogleTranslateLoaded(targetCode) {
+  gtPendingLang = targetCode;
+  if (gtReady) {
+    triggerGoogleCombo(targetCode, 0);
+    return;
+  }
+  if (gtScriptRequested) return;
+  gtScriptRequested = true;
+  const script = document.createElement('script');
+  script.src = 'https://translate.google.com/translate_a/element.js?cb=sanctoralisInitGoogleTranslate';
+  script.async = true;
+  script.defer = true;
+  script.onerror = () => {
+    gtScriptRequested = false;
+    // Fallback to built-in UI dictionary if adblocker/network blocks Google Translate
+    applyBuiltInUiPack(targetCode);
+    showToast('Auto-translator blocked — tap "Translate Full Page ↗" inside the language menu');
+  };
+  document.head.appendChild(script);
+}
+
+function applyBuiltInUiPack(code) {
+  const pack = UI_TRANSLATIONS[code] || UI_TRANSLATIONS.en;
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    const key = node.dataset.i18n;
+    if (pack[key]) node.textContent = pack[key];
+  });
+  if (pack.heroTitle) el('hero-title').innerHTML = pack.heroTitle;
+  if (pack.searchPlaceholder) el('hero-search-input').placeholder = pack.searchPlaceholder;
+}
+
 function getCurrentWikiHost() {
   const host = state.wikiLang || 'en';
   return `https://${host}.wikipedia.org/w/api.php`;
@@ -193,41 +278,46 @@ function getCurrentWikiHost() {
 
 function applyLanguage(code, toastMsg = true) {
   const langObj = WORLD_LANGUAGES.find((l) => l.code === code) || WORLD_LANGUAGES[0];
+  const prevLang = state.lang;
   state.lang = langObj.code;
   state.wikiLang = langObj.wiki || 'en';
 
-  const pack = UI_TRANSLATIONS[langObj.code] || UI_TRANSLATIONS.en;
   document.documentElement.lang = langObj.code;
-  document.documentElement.dir = pack.dir || 'ltr';
-
+  document.documentElement.dir = RTL_LANGS.has(langObj.code) ? 'rtl' : 'ltr';
   el('lang-code-label').textContent = langObj.code.toUpperCase().slice(0, 2);
 
-  document.querySelectorAll('[data-i18n]').forEach((node) => {
-    const key = node.dataset.i18n;
-    if (pack[key]) node.textContent = pack[key];
-  });
-  if (pack.heroTitle) el('hero-title').innerHTML = pack.heroTitle;
-  if (pack.searchPlaceholder) el('hero-search-input').placeholder = pack.searchPlaceholder;
-
-  // Update Google Translate full-page link for ANY language in the world
+  // Update Google Translate full-page fallback link
   const fullLink = el('google-translate-full-link');
   if (fullLink) {
     const pageUrl = encodeURIComponent(location.href.startsWith('http') ? location.href : 'https://miraclesp.xyz/');
     fullLink.href = `https://translate.google.com/translate?sl=en&tl=${encodeURIComponent(langObj.code)}&u=${pageUrl}`;
-    fullLink.textContent = `Translate Full Page (${langObj.name}) ↗`;
+    fullLink.textContent = `Open via Google Translate (${langObj.name}) ↗`;
   }
 
   renderLanguageGrid(el('lang-search-input')?.value || '');
 
-  // Reload live archive in the user's selected Wikipedia edition when searching or browsing
+  if (langObj.code === 'en') {
+    setGoogTransCookie('en');
+    applyBuiltInUiPack('en');
+    if (prevLang !== 'en' && (gtReady || getSavedGoogTransLang())) {
+      window.location.reload();
+      return;
+    }
+    if (toastMsg) showToast('Language set to English');
+    return;
+  }
+
+  // Keep original clean English DOM so Google Translate translates EVERY word uniformly
+  applyBuiltInUiPack('en');
+  setGoogTransCookie(langObj.code);
+  ensureGoogleTranslateLoaded(langObj.code);
+
   if (state.uniQuery) {
     void loadUniversalSearch(state.uniQuery, state.uniMode, 0, false);
   }
 
   if (toastMsg) {
-    showToast(UI_TRANSLATIONS[langObj.code]
-      ? `Language switched to ${langObj.native} (${langObj.name})`
-      : `Selected ${langObj.name} — tap "Translate Full Page" for all curated stories`);
+    showToast(`Translating entire website to ${langObj.native} (${langObj.name})…`);
   }
 }
 
@@ -294,7 +384,7 @@ function renderTodaySpotlight() {
     <div class="feast-today-body">
       <p class="feast-today-kicker">Featured in the Archive</p>
       <h2 class="feast-today-name">${escapeHtml(featured.name)}</h2>
-      <p class="feast-today-desc">${escapeHtml(featured.shortSummary)}</p>
+      <p class="feast-today-desc">${formatRichText(featured.shortSummary)}</p>
       <button class="feast-today-action" type="button" data-open-saint="${escapeHtml(featured.id)}">
         Read Story &amp; Miracles &rarr;
       </button>
@@ -324,7 +414,7 @@ function renderSpotlightGallery() {
       <div class="artwork-body">
         <div class="artwork-meta">${escapeHtml(item.saintName)} &middot; ${escapeHtml(item.year)}</div>
         <h3 class="artwork-title" data-open-saint="${escapeHtml(item.saintId)}">${escapeHtml(item.title)}</h3>
-        <p class="artwork-desc">${escapeHtml(item.explanation)}</p>
+        <p class="artwork-desc">${formatRichText(item.explanation)}</p>
         <div class="artwork-footer">
           <button class="reset-btn" style="text-decoration:none;" type="button" data-open-saint="${escapeHtml(item.saintId)}">Read saint &rarr;</button>
           ${item.commonsUrl
@@ -468,7 +558,7 @@ function renderDirectory() {
           <h3 class="saint-card-name">${escapeHtml(saint.name)}</h3>
           <p class="saint-card-title">${escapeHtml(saint.title)}</p>
           <p class="saint-card-dates">${escapeHtml(saint.lived)} &middot; ${escapeHtml(saint.origin)}</p>
-          <p class="saint-card-summary">${escapeHtml(saint.shortSummary)}</p>
+          <p class="saint-card-summary">${formatRichText(saint.shortSummary)}</p>
           <div class="patron-row">
             ${saint.patronage.slice(0, 3).map((p) => `<span class="patron-tag">${escapeHtml(p)}</span>`).join('')}
           </div>
@@ -1399,7 +1489,12 @@ function init() {
   renderCalendar();
   renderMiracleTypes();
   renderUniversalTabs();
-  applyLanguage('en', false);
+  const savedLang = getSavedGoogTransLang();
+  if (savedLang && savedLang !== 'en') {
+    applyLanguage(savedLang, false);
+  } else {
+    applyLanguage('en', false);
+  }
   bindEvents();
   initScrollExperience();
 

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sanctoralis" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' https://*.wikipedia.org https://api.getbible.net https://bible-api.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com https://translate.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org https://www.gstatic.com https://translate.google.com https://fonts.gstatic.com; connect-src 'self' https://*.wikipedia.org https://api.getbible.net https://bible-api.com https://translate.googleapis.com https://translate-pa.googleapis.com; frame-src 'self' https://translate.google.com https://translate.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="./assets/logo.jpg" />
   <link rel="apple-touch-icon" href="./assets/logo.jpg" />
@@ -30,7 +30,7 @@
           <img class="brand-logo" src="./assets/logo.jpg" alt="Sanctoralis engraved cross emblem" />
         </span>
         <span class="brand-text">
-          <span class="brand-name">Sanctoralis</span>
+          <span class="brand-name notranslate">Sanctoralis</span>
           <span class="brand-sub">Saints, Miracles &amp; Bible</span>
         </span>
       </a>
@@ -370,7 +370,7 @@
                 <circle cx="12" cy="12" r="4.2" />
                 <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
               </svg>
-              <span>Instagram: <strong>@_NYNOAH_</strong></span>
+              <span>Instagram: <strong class="notranslate">@_NYNOAH_</strong></span>
             </a>
           </div>
         </div>
@@ -387,7 +387,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Sanctoralis &mdash; Created with &hearts; by <a href="https://www.instagram.com/_nynoah_/" target="_blank" rel="noopener noreferrer" style="color:#F2D289;font-weight:600;">@_NYNOAH_</a></span>
+        <span><span class="notranslate">Sanctoralis</span> &mdash; Created with &hearts; by <a class="notranslate" href="https://www.instagram.com/_nynoah_/" target="_blank" rel="noopener noreferrer" style="color:#F2D289;font-weight:600;">@_NYNOAH_</a></span>
         <span>Press <strong>/</strong> to search &middot; <strong>&larr; / &rarr;</strong> inside reader</span>
       </div>
     </div>
@@ -442,6 +442,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="google_translate_element" class="google-translate-hidden notranslate" aria-hidden="true"></div>
 
   <script type="module" src="./app.js"></script>
 </body>

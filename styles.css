@@ -2356,3 +2356,63 @@ body::before {
     padding-right: 16px;
   }
 }
+
+/* =====================================================================
+   FULL-PAGE TRANSLATION UI POLISH & PORTRAIT SHIMMER
+   ===================================================================== */
+.google-translate-hidden {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  bottom: 0;
+  left: 0;
+}
+
+/* Suppress Google Translate injected top bar & tooltip chrome */
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+iframe.skiptranslate,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+#goog-gt-tt,
+.goog-te-balloon-frame {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+.goog-text-highlight {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Smooth shimmer behind portraits while mobile images download */
+.saint-portrait,
+.artwork-frame,
+.uni-thumb-wrap,
+.feast-today-media {
+  background: linear-gradient(110deg, #2A2018 8%, #3B2D22 22%, #2A2018 36%);
+  background-size: 200% 100%;
+  animation: portraitShimmer 1.6s linear infinite;
+}
+
+@keyframes portraitShimmer {
+  to { background-position-x: -200%; }
+}
+
+.lang-notice {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--gold);
+  background: var(--bg-alt);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  line-height: 1.48;
+}
