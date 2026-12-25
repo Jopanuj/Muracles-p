@@ -2416,3 +2416,368 @@ body {
   color: var(--ink-soft);
   line-height: 1.48;
 }
+
+/* =====================================================================
+   ASK SANCTORALIS AI ASSISTANT DRAWER
+   ===================================================================== */
+.ai-fab {
+  position: fixed;
+  left: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 430;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--burgundy);
+  color: #FFFBF4;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(35, 20, 14, 0.28);
+  transition: transform 0.22s var(--ease), background-color 0.2s, box-shadow 0.22s;
+}
+.ai-fab:hover {
+  transform: translateY(-2px);
+  background: var(--burgundy-deep);
+  box-shadow: 0 14px 34px rgba(35, 20, 14, 0.36);
+}
+
+.ai-drawer {
+  position: fixed;
+  left: 20px;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  z-index: 520;
+  width: min(410px, calc(100vw - 28px));
+  height: min(560px, calc(100vh - 130px));
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease), transform 0.24s var(--ease);
+}
+.ai-drawer.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.ai-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+}
+.ai-drawer-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.ai-drawer-sub {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-msg {
+  max-width: 92%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  font-family: var(--font-prose);
+}
+.ai-msg p { margin: 0 0 8px; }
+.ai-msg p:last-child { margin-bottom: 0; }
+
+.ai-msg-bot {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-bottom-left-radius: 3px;
+}
+.ai-msg-user {
+  align-self: flex-end;
+  background: var(--burgundy);
+  color: #FFFBF4;
+  border-bottom-right-radius: 3px;
+  font-family: var(--font-ui);
+}
+
+.ai-quick-prompts,
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ai-prompt-chip,
+.ai-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.16s, color 0.16s;
+}
+.ai-prompt-chip:hover,
+.ai-chip-btn:hover {
+  background: var(--gold);
+  color: #1F150E;
+  text-decoration: none;
+}
+.ai-chip-btn.secondary {
+  border-color: var(--border-strong);
+  background: var(--bg-alt);
+}
+
+.ai-saint-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.ai-saint-preview img {
+  width: 48px;
+  height: 58px;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: center 20%;
+  flex-shrink: 0;
+  background: #2B1F18;
+}
+.ai-muted {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+}
+.ai-list {
+  margin: 4px 0 8px 18px;
+  padding: 0;
+  font-size: 0.82rem;
+}
+.ai-list li { margin-bottom: 4px; }
+.ai-quote {
+  margin: 6px 0 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--gold);
+  background: var(--bg-alt);
+  font-style: italic;
+}
+.ai-verse-box {
+  margin: 6px 0 8px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: var(--bg-alt);
+  font-size: 0.84rem;
+}
+.ai-verse-box sup {
+  color: var(--burgundy);
+  font-weight: 700;
+  margin-right: 3px;
+}
+
+.ai-input-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-alt);
+  border-top: 1px solid var(--border);
+}
+.ai-input-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 0.88rem;
+  outline: none;
+}
+.ai-input-bar input:focus {
+  border-color: var(--gold);
+}
+
+@media (max-width: 560px) {
+  .ai-drawer {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    height: min(68dvh, 520px);
+  }
+  .ai-fab {
+    left: 14px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    padding: 10px 15px;
+  }
+}
+
+/* =====================================================================
+   CROSS-PLATFORM OPTIMIZATION: ANDROID, iOS, LINUX, macOS & WINDOWS
+   ===================================================================== */
+html, body {
+  overflow-x: clip;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Instant zero-delay taps on Android & iOS */
+button, a, select, input, [role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Clear keyboard focus ring across Linux, macOS & Windows */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Refined cross-platform scrollbars (Firefox/Linux + WebKit/Blink) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(166, 123, 40, 0.45) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(166, 123, 40, 0.4);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(166, 123, 40, 0.68);
+}
+
+/* Smooth momentum scrolling inside drawers & readers on iOS/Android */
+.modal-backdrop,
+.bible-verses,
+.lang-grid,
+.ai-messages {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Dynamic viewport height support so mobile browser bars never clip UI */
+.modal-backdrop {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Safe-area horizontal padding on notched phones in landscape */
+.site-header {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.site-footer {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+/* Prevent iOS Safari auto-zoom on input/select focus */
+@media (max-width: 768px) {
+  input[type="search"],
+  input[type="text"],
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Crisp compact header & balanced card proportions on narrow phones */
+@media (max-width: 480px) {
+  .header-inner {
+    min-height: 58px;
+    gap: 8px;
+  }
+  .brand {
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-logo-wrap {
+    width: 34px;
+    height: 34px;
+  }
+  .brand-name {
+    font-size: 0.94rem;
+    letter-spacing: 0.1em;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .header-actions {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+  }
+  .lang-btn {
+    padding: 0 8px;
+  }
+  .saint-portrait {
+    aspect-ratio: 4 / 3;
+  }
+  .artwork-frame {
+    aspect-ratio: 16 / 10;
+  }
+  .hero-title {
+    font-size: clamp(2.15rem, 9.5vw, 2.9rem);
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .footer-bottom {
+    padding-right: 0;
+    padding-bottom: 12px;
+  }
+}
+
+/* Crisp extra-large desktop reading balance (Windows/macOS/Linux monitors) */
+@media (min-width: 1500px) {
+  :root {
+    --container: 1380px;
+  }
+}

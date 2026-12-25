@@ -8,6 +8,7 @@ import {
 } from './data/index.js';
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
 import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js';
+import { answerQuestion } from './assistant.js';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';
@@ -71,6 +72,11 @@ function escapeHtml(str) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+// Escape HTML first, then safely render *italic* editorial phrases (zero XSS risk)
+function formatRichText(str) {
+  return escapeHtml(str).replace(/\*([^*\n]{1,120})\*/g, '<em>$1</em>');
 }
 
 function safeHttpUrl(url, fallback = '') {
@@ -1474,6 +1480,67 @@ function bindEvents() {
 
   window.addEventListener('hashchange', () => {
     if (location.hash.startsWith('#saint/')) openSaintModal(location.hash.slice('#saint/'.length), false);
+  });
+
+  // Ask Sanctoralis AI Assistant drawer
+  const aiFab = el('ai-fab');
+  const aiDrawer = el('ai-drawer');
+  const aiClose = el('ai-close-btn');
+  const aiForm = el('ai-form');
+  const aiInput = el('ai-input');
+  const aiMessages = el('ai-messages');
+  const aiSend = el('ai-send-btn');
+
+  function toggleAiDrawer(forceOpen) {
+    const isOpen = typeof forceOpen === 'boolean' ? forceOpen : !aiDrawer.classList.contains('open');
+    aiDrawer.classList.toggle('open', isOpen);
+    aiDrawer.setAttribute('aria-hidden', String(!isOpen));
+    if (isOpen) window.setTimeout(() => aiInput?.focus(), 160);
+  }
+
+  async function submitAiQuestion(raw) {
+    const q = (raw || '').trim();
+    if (!q) return;
+    const userBubble = document.createElement('div');
+    userBubble.className = 'ai-msg ai-msg-user';
+    userBubble.textContent = q;
+    aiMessages.appendChild(userBubble);
+
+    const loadingBubble = document.createElement('div');
+    loadingBubble.className = 'ai-msg ai-msg-bot';
+    loadingBubble.textContent = 'Searching curated saints, miracles, Bible & global archive…';
+    aiMessages.appendChild(loadingBubble);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+
+    aiInput.value = '';
+    aiSend.disabled = true;
+    try {
+      const reply = await answerQuestion(q, state.wikiLang || 'en');
+      loadingBubble.innerHTML = reply.html;
+    } catch {
+      loadingBubble.textContent = 'Sorry, I could not search right now. Please try again.';
+    } finally {
+      aiSend.disabled = false;
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+  }
+
+  aiFab?.addEventListener('click', () => toggleAiDrawer());
+  aiClose?.addEventListener('click', () => toggleAiDrawer(false));
+  aiForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void submitAiQuestion(aiInput.value);
+  });
+  aiMessages?.addEventListener('click', (e) => {
+    const promptBtn = e.target.closest('[data-ai-prompt]');
+    if (promptBtn) {
+      void submitAiQuestion(promptBtn.dataset.aiPrompt);
+      return;
+    }
+    const openSaintBtn = e.target.closest('[data-open-saint], [data-open-uni], [data-bible-jump]');
+    if (openSaintBtn && window.innerWidth <= 760) {
+      toggleAiDrawer(false);
+    }
   });
 }
 
