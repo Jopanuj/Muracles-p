@@ -2716,8 +2716,8 @@ button, a, select, input, [role="button"] {
     height: 34px;
   }
   .brand-name {
-    font-size: 0.94rem;
-    letter-spacing: 0.1em;
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
   }
   .brand-sub {
     display: none;
