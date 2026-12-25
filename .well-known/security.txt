@@ -1,0 +1,4 @@
+Contact: https://github.com/jionuj/Muracles-p/security/advisories/new
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://miraclesp.xyz/.well-known/security.txt

@@ -1,0 +1,14 @@
+{
+  "name": "sanctoralis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sanctoralis — A curated editorial compendium of Catholic Christian saints, their stories, recorded miracles, and theological explanations.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

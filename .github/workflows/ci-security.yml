@@ -1,0 +1,51 @@
+name: Security & Syntax Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run JavaScript syntax check
+        run: node --check server.js && node --check app.js
+
+      - name: Validate saints dataset integrity
+        run: |
+          node --input-type=module -e "
+            import { SAINTS, MIRACLE_SPOTLIGHTS } from './data/index.js';
+            const ids = new Set();
+            for (const s of SAINTS) {
+              if (ids.has(s.id)) throw new Error('Duplicate ID: ' + s.id);
+              ids.add(s.id);
+              if (!s.story?.length || !s.miracles?.length) throw new Error('Missing content: ' + s.id);
+            }
+            for (const s of SAINTS) {
+              for (const r of (s.related || [])) {
+                if (!ids.has(r)) throw new Error('Broken related link: ' + s.id + ' -> ' + r);
+              }
+            }
+            console.log('Verified', SAINTS.length, 'saints and', MIRACLE_SPOTLIGHTS.length, 'spotlights.');
+          "
+
+      - name: Ensure no inline event handlers exist in HTML
+        run: |
+          if grep -E '\son(error|click|load|submit|change|input)=' index.html app.js; then
+            echo "Found forbidden inline event handler!"
+            exit 1
+          fi
+          echo "CSP check passed: no inline event handlers found."
