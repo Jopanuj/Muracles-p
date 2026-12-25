@@ -22,7 +22,7 @@ jobs:
           node-version: "22"
 
       - name: Run JavaScript syntax check
-        run: node --check server.js && node --check app.js
+        run: node --check app.js
 
       - name: Validate saints dataset integrity
         run: |
@@ -42,7 +42,7 @@ jobs:
             console.log('Verified', SAINTS.length, 'saints and', MIRACLE_SPOTLIGHTS.length, 'spotlights.');
           "
 
-      - name: Ensure no inline event handlers exist in HTML
+      - name: Ensure no inline event handlers exist in HTML/JS
         run: |
           if grep -E '\son(error|click|load|submit|change|input)=' index.html app.js; then
             echo "Found forbidden inline event handler!"

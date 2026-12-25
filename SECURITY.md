@@ -6,7 +6,7 @@ Thank you for helping keep **Sanctoralis** (`jionuj.github.io/Muracles-p`) safe 
 - **No user logins, passwords, or stored personal data** — zero authentication surface or database exposure.
 - **Strict Content Security Policy (CSP)** — scripts restricted to `'self'` with zero inline JavaScript handlers; images strictly restricted to local assets and verified Wikimedia Commons hosts.
 - **XSS & URL sanitization** — every dynamic string rendered from local data or external Wikipedia/Wikimedia archives is HTML-escaped, and all dynamic URLs are validated against `https://` / `http://` schemes.
-- **Server-side protections (`server.js`)** — allowlisted category proxy (no SSRF), per-IP sliding-window rate limiting, bounded LRU response caching, path-traversal and dotfile blocking, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `COOP`/`CORP`, and `HSTS` in HTTPS production.
+- **Automated CI checks** — GitHub Actions validates JavaScript syntax, saints dataset integrity, and zero inline event handlers on every push to `main`.
 
 ## Reporting a Vulnerability
 Please report any suspected security issue via a private GitHub Security Advisory on the repository:
