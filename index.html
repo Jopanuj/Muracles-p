@@ -4,7 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Sanctoralis — Catholic Saints, Miracles, Full 73-Book Bible &amp; Global Archive</title>
-  <meta name="description" content="Explore 105+ curated Catholic saints, miracles with explanations, real Wikimedia paintings &amp; shrine photos, the complete 73-book Catholic Bible (DRC &amp; WEB), a live 10,000+ global archive, and 100+ world languages." />
+  <meta name="description" content="Explore 105+ curated Catholic saints, 10,000+ indexed saints &amp; miracles, real Wikimedia paintings &amp; shrine photos, the complete 73-book Catholic Bible (DRC &amp; WEB), Ask Sanctoralis AI, and 109 world languages." />
+  <link rel="canonical" href="https://miraclesp.xyz/" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sanctoralis" />
+  <meta property="og:title" content="Sanctoralis — Catholic Saints, Miracles &amp; Full 73-Book Bible" />
+  <meta property="og:description" content="10,000+ indexed Catholic saints, blesseds, martyrs &amp; miracles, 105 flagship biographies with explanations, real Wikimedia art, and the complete 73-book Catholic Bible." />
+  <meta property="og:url" content="https://miraclesp.xyz/" />
+  <meta property="og:image" content="https://miraclesp.xyz/assets/hero-cathedral.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sanctoralis — Catholic Saints, Miracles &amp; Full Bible" />
+  <meta name="twitter:description" content="Explore 10,000+ Catholic saints &amp; miracles, 105 curated biographies, the complete 73-book Catholic Bible, and 109 world languages." />
+  <meta name="twitter:image" content="https://miraclesp.xyz/assets/hero-cathedral.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Sanctoralis",
+    "alternateName": "Sanctoralis — Catholic Saints, Miracles & Full Bible",
+    "url": "https://miraclesp.xyz/",
+    "description": "Illustrated Catholic saints and miracles archive with over 10,000 indexed saints, blesseds, martyrs, and miracles, 105 curated biographies, and the complete 73-book Catholic Bible."
+  }
+  </script>
   <meta name="theme-color" content="#6D1F2C" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -17,7 +39,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261225f" />
+  <link rel="stylesheet" href="./styles.css?v=20261225g" />
 </head>
 <body>
   <!-- Gold Reading Scroll Progress Bar -->
@@ -98,8 +120,8 @@
               <span>Bible Books</span>
             </div>
             <div class="hero-stat">
-              <strong>10,000+</strong>
-              <span>Live Global Index</span>
+              <strong id="stat-catalog">12,018</strong>
+              <span>Indexed Saints &amp; Miracles</span>
             </div>
           </div>
         </div>
@@ -246,41 +268,71 @@
       </div>
     </section>
 
-    <!-- Universal 10,000+ Live Saints & Miracles Explorer -->
+    <!-- Universal 12,018+ Stored & Live Saints & Miracles Explorer -->
     <section class="section reveal" id="universal">
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="section-eyebrow">Live Global Encyclopedia &middot; 10,000+ Entries</p>
-            <h2 class="section-title" data-i18n="universalTitle">Universal Saints &amp; Miracles Index</h2>
+            <p class="section-eyebrow">Stored &amp; Live Archive &middot; <span id="catalog-total-eyebrow">12,018</span> Verified Entries</p>
+            <h2 class="section-title" data-i18n="universalTitle">12,018+ Catholic Saints &amp; Miracles Index</h2>
             <p class="section-sub">
-              Search tens of thousands of Catholic saints, blesseds, martyrs, Marian apparitions, Eucharistic miracles, and shrines loaded live from Wikipedia &amp; Wikimedia Commons—automatically switching edition to match your chosen language!
+              Browse and search <strong>12,018 real Catholic saints, blesseds, martyrs, Doctors, Venerables, Marian apparitions, Eucharistic miracles, and shrines</strong> stored right inside this website for instant mobile search—or switch to <em>Live Photo Gallery</em>. Tap any entry to read its full biography, real Wikimedia photo, and source link.
             </p>
           </div>
         </div>
 
-        <div class="filter-panel">
-          <form class="universal-search-row" id="universal-search-form" role="search">
-            <div class="search-box">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
-              <input id="universal-search-input" type="search" placeholder="Search any saint, blessed, apparition, or miracle (e.g. Fátima, Lanciano, Pio)…" aria-label="Search 10,000+ global archive" />
+        <div class="uni-mode-switch" role="tablist" aria-label="Archive display mode">
+          <button class="uni-mode-btn active" type="button" id="uni-mode-catalog" data-uni-view="catalog">Stored 12,018 Directory (Instant)</button>
+          <button class="uni-mode-btn" type="button" id="uni-mode-gallery" data-uni-view="gallery">Live Photo Gallery</button>
+        </div>
+
+        <!-- Stored 12,018 Instant Offline Directory -->
+        <div id="catalog-panel">
+          <div class="filter-panel">
+            <div class="filter-top-row" style="grid-template-columns: minmax(220px, 1.8fr) auto;">
+              <div class="search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input id="catalog-search-input" type="search" placeholder="Instant search all 12,018 saints, blesseds, martyrs &amp; miracles…" aria-label="Search 12,018 stored saints and miracles" />
+              </div>
+              <button class="btn-secondary" id="catalog-reset-btn" type="button">Reset Filter</button>
             </div>
-            <select class="filter-select" id="universal-mode" aria-label="Global search scope">
-              <option value="saints">Scope: Saints &amp; Blesseds</option>
-              <option value="miracles">Scope: Miracles &amp; Shrines</option>
-            </select>
-            <button class="btn-primary" type="submit">Search Index</button>
-          </form>
+            <div class="era-tabs" id="catalog-cat-tabs" role="tablist" aria-label="12,018 catalog categories"></div>
+            <div class="alpha-bar" id="catalog-alpha-bar" aria-label="Alphabetical filter for 12,018 entries"></div>
+          </div>
 
-          <div class="era-tabs" id="universal-cat-tabs" role="tablist" aria-label="Global archive categories" style="border-bottom:none;padding-bottom:0;"></div>
+          <div class="results-bar">
+            <span id="catalog-status">Loading 12,018 stored saints &amp; miracles…</span>
+          </div>
+
+          <div class="catalog-grid" id="catalog-grid"></div>
+          <div class="load-more-wrap" id="catalog-more-wrap"></div>
         </div>
 
-        <div class="results-bar">
-          <span id="universal-status">Loading global archive…</span>
-        </div>
+        <!-- Live Wikimedia Photo Gallery -->
+        <div id="live-gallery-panel" hidden>
+          <div class="filter-panel">
+            <form class="universal-search-row" id="universal-search-form" role="search">
+              <div class="search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input id="universal-search-input" type="search" placeholder="Search any saint, blessed, apparition, or miracle (e.g. Fátima, Lanciano, Pio)…" aria-label="Search live global archive" />
+              </div>
+              <select class="filter-select" id="universal-mode" aria-label="Global search scope">
+                <option value="saints">Scope: Saints &amp; Blesseds</option>
+                <option value="miracles">Scope: Miracles &amp; Shrines</option>
+              </select>
+              <button class="btn-primary" type="submit">Search Index</button>
+            </form>
 
-        <div class="universal-grid" id="universal-grid"></div>
-        <div class="load-more-wrap" id="universal-more-wrap"></div>
+            <div class="era-tabs" id="universal-cat-tabs" role="tablist" aria-label="Global archive categories" style="border-bottom:none;padding-bottom:0;"></div>
+          </div>
+
+          <div class="results-bar">
+            <span id="universal-status">Loading global archive…</span>
+          </div>
+
+          <div class="universal-grid" id="universal-grid"></div>
+          <div class="load-more-wrap" id="universal-more-wrap"></div>
+        </div>
       </div>
     </section>
 
@@ -483,6 +535,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="google_translate_element" class="google-translate-hidden notranslate" aria-hidden="true"></div>
 
-  <script type="module" src="./app.js?v=20261225f"></script>
+  <script type="module" src="./app.js?v=20261225g"></script>
 </body>
 </html>

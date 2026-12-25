@@ -1544,6 +1544,171 @@ function bindEvents() {
   });
 }
 
+// =====================================================================
+// 12,018 STORED OFFLINE SAINTS & MIRACLES CATALOG
+// Instant client-side search, category filter & A–Z browsing in <10ms.
+// =====================================================================
+const catalogState = {
+  loaded: false,
+  categories: {},
+  entries: [],
+  counts: {},
+  cat: 'all',
+  letter: 'all',
+  query: '',
+  visible: 48
+};
+
+function renderCatalogTabs() {
+  const tabs = el('catalog-cat-tabs');
+  if (!tabs) return;
+  const order = ['cs', 'ct', 'cm', 'mr', 'ma', 'bl', 'dr', 'vn', 'ps', 'mj', 'in'];
+  const total = catalogState.entries.length;
+  const chips = [
+    `<button class="era-chip ${catalogState.cat === 'all' ? 'active' : ''}" type="button" data-cat10k="all">All (${total.toLocaleString()})</button>`
+  ];
+  for (const code of order) {
+    const n = catalogState.counts[code] || 0;
+    if (!n) continue;
+    chips.push(
+      `<button class="era-chip ${catalogState.cat === code ? 'active' : ''}" type="button" data-cat10k="${escapeHtml(code)}">${escapeHtml(catalogState.categories[code] || code)} (${n.toLocaleString()})</button>`
+    );
+  }
+  tabs.innerHTML = chips.join('');
+}
+
+function renderCatalogAlpha() {
+  const bar = el('catalog-alpha-bar');
+  if (!bar) return;
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  bar.innerHTML = `
+    <span class="alpha-label">A–Z:</span>
+    <button class="alpha-btn ${catalogState.letter === 'all' ? 'active' : ''}" type="button" data-cat10k-letter="all">All</button>
+    ${letters.map((ch) => `<button class="alpha-btn ${catalogState.letter === ch ? 'active' : ''}" type="button" data-cat10k-letter="${ch}">${ch}</button>`).join('')}
+  `;
+}
+
+function renderCatalog10k() {
+  const grid = el('catalog-grid');
+  const status = el('catalog-status');
+  const moreWrap = el('catalog-more-wrap');
+  if (!grid || !status || !moreWrap) return;
+
+  if (!catalogState.loaded) {
+    status.textContent = 'Loading stored 12,018 saints & miracles catalog…';
+    return;
+  }
+
+  const q = catalogState.query.trim().toLowerCase();
+  const filtered = catalogState.entries.filter(([title, code]) => {
+    if (catalogState.cat !== 'all' && code !== catalogState.cat) return false;
+    if (catalogState.letter !== 'all') {
+      const clean = title.replace(/^(Saint|St\.|Blessed|Venerable|Pope)\s+/i, '');
+      const ch = (clean[0] || title[0] || '').toUpperCase();
+      if (ch !== catalogState.letter) return false;
+    }
+    if (q && !title.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const shown = filtered.slice(0, catalogState.visible);
+  status.innerHTML = filtered.length === catalogState.entries.length
+    ? `Showing <strong>${shown.length.toLocaleString()}</strong> of <strong>${catalogState.entries.length.toLocaleString()}</strong> stored saints, blesseds, martyrs &amp; miracles (tap any entry for full story &amp; real image)`
+    : `Found <strong>${filtered.length.toLocaleString()}</strong> matching entries${filtered.length > shown.length ? ` (showing ${shown.length.toLocaleString()})` : ''}`;
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<p class="bible-loading">No matching entries. Try clearing the letter or category filter.</p>';
+    moreWrap.innerHTML = '';
+    return;
+  }
+
+  grid.innerHTML = shown.map(([title, code]) => `
+    <button class="cat-entry" type="button" data-open-uni="${escapeHtml(title)}">
+      <span class="cat-entry-badge">${escapeHtml(catalogState.categories[code] || 'Archive')}</span>
+      <span class="cat-entry-title">${escapeHtml(title)}</span>
+    </button>
+  `).join('');
+
+  if (filtered.length > shown.length) {
+    const rem = filtered.length - shown.length;
+    moreWrap.innerHTML = `<button class="btn-primary" type="button" id="cat10k-more-btn">Load 48 More (${rem.toLocaleString()} remaining)</button>`;
+    el('cat10k-more-btn').addEventListener('click', () => {
+      catalogState.visible += 48;
+      renderCatalog10k();
+    });
+  } else {
+    moreWrap.innerHTML = '';
+  }
+
+  renderCatalogTabs();
+  renderCatalogAlpha();
+}
+
+async function initCatalog10k() {
+  try {
+    const resp = await fetch('./data/catalog-10k.json?v=20261225g');
+    if (!resp.ok) throw new Error('Catalog fetch failed');
+    const data = await resp.json();
+    catalogState.categories = data.categories || {};
+    catalogState.entries = data.entries || [];
+    catalogState.counts = {};
+    for (const [, code] of catalogState.entries) {
+      catalogState.counts[code] = (catalogState.counts[code] || 0) + 1;
+    }
+    catalogState.loaded = true;
+
+    const totalStr = catalogState.entries.length.toLocaleString();
+    if (el('stat-catalog')) el('stat-catalog').textContent = totalStr;
+    if (el('catalog-total-eyebrow')) el('catalog-total-eyebrow').textContent = totalStr;
+    renderCatalog10k();
+  } catch {
+    if (el('catalog-status')) {
+      el('catalog-status').textContent = 'Could not load offline catalog — switch to Live Photo Gallery to browse.';
+    }
+  }
+
+  // Bind catalog interactions
+  document.addEventListener('click', (e) => {
+    const viewBtn = e.target.closest('[data-uni-view]');
+    if (viewBtn) {
+      const view = viewBtn.dataset.uniView;
+      el('uni-mode-catalog').classList.toggle('active', view === 'catalog');
+      el('uni-mode-gallery').classList.toggle('active', view === 'gallery');
+      el('catalog-panel').hidden = view !== 'catalog';
+      el('live-gallery-panel').hidden = view !== 'gallery';
+      return;
+    }
+    const catBtn = e.target.closest('[data-cat10k]');
+    if (catBtn) {
+      catalogState.cat = catBtn.dataset.cat10k;
+      catalogState.visible = 48;
+      renderCatalog10k();
+      return;
+    }
+    const letterBtn = e.target.closest('[data-cat10k-letter]');
+    if (letterBtn) {
+      catalogState.letter = letterBtn.dataset.cat10kLetter;
+      catalogState.visible = 48;
+      renderCatalog10k();
+    }
+  });
+
+  el('catalog-search-input')?.addEventListener('input', (e) => {
+    catalogState.query = e.target.value;
+    catalogState.visible = 48;
+    renderCatalog10k();
+  });
+
+  el('catalog-reset-btn')?.addEventListener('click', () => {
+    catalogState.cat = 'all';
+    catalogState.letter = 'all';
+    catalogState.query = '';
+    catalogState.visible = 48;
+    if (el('catalog-search-input')) el('catalog-search-input').value = '';
+    renderCatalog10k();
+  });
+}
+
 function init() {
   el('stat-saints').textContent = String(SAINTS.length);
   el('stat-miracles').textContent = String(getTotalMiracles());
@@ -1564,6 +1729,7 @@ function init() {
   }
   bindEvents();
   initScrollExperience();
+  void initCatalog10k();
 
   void loadBibleChapter(43, 1, false); // Start calmly at Gospel of John 1
   void loadUniversalCategory('catholic-saints', null, false);
