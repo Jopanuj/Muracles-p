@@ -24,10 +24,12 @@ jobs:
       - name: Run JavaScript syntax check
         run: node --check app.js
 
-      - name: Validate saints dataset integrity
+      - name: Validate saints, Bible & languages integrity
         run: |
           node --input-type=module -e "
             import { SAINTS, MIRACLE_SPOTLIGHTS } from './data/index.js';
+            import { CATHOLIC_BIBLE_BOOKS } from './data/bible-index.js';
+            import { WORLD_LANGUAGES } from './data/i18n.js';
             const ids = new Set();
             for (const s of SAINTS) {
               if (ids.has(s.id)) throw new Error('Duplicate ID: ' + s.id);
@@ -39,7 +41,8 @@ jobs:
                 if (!ids.has(r)) throw new Error('Broken related link: ' + s.id + ' -> ' + r);
               }
             }
-            console.log('Verified', SAINTS.length, 'saints and', MIRACLE_SPOTLIGHTS.length, 'spotlights.');
+            if (CATHOLIC_BIBLE_BOOKS.length !== 73) throw new Error('Expected 73 Catholic Bible books');
+            console.log('Verified', SAINTS.length, 'saints,', MIRACLE_SPOTLIGHTS.length, 'spotlights,', CATHOLIC_BIBLE_BOOKS.length, 'Bible books,', WORLD_LANGUAGES.length, 'languages.');
           "
 
       - name: Ensure no inline event handlers exist in HTML/JS

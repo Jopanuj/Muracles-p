@@ -3,6 +3,8 @@ import { EARLY_CHURCH_SAINTS } from './early-church.js';
 import { MEDIEVAL_SAINTS } from './medieval.js';
 import { EARLY_MODERN_SAINTS } from './early-modern.js';
 import { MODERN_SAINTS } from './modern.js';
+import { EXTRA_EARLY_SAINTS } from './extra-early.js';
+import { EXTRA_MODERN_SAINTS } from './extra-modern.js';
 import { SAINT_MEDIA, MIRACLE_MEDIA } from './media.js';
 
 export const ERAS = [
@@ -59,7 +61,9 @@ const RAW_SAINTS = [
   ...EARLY_CHURCH_SAINTS,
   ...MEDIEVAL_SAINTS,
   ...EARLY_MODERN_SAINTS,
-  ...MODERN_SAINTS
+  ...MODERN_SAINTS,
+  ...EXTRA_EARLY_SAINTS,
+  ...EXTRA_MODERN_SAINTS
 ];
 
 export const SAINTS = RAW_SAINTS.map((saint) => {

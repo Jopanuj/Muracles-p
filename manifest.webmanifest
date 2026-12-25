@@ -1,7 +1,7 @@
 {
-  "name": "Sanctoralis — Catholic Saints & Miracles Archive",
+  "name": "Sanctoralis — Catholic Saints, Miracles & Full Bible",
   "short_name": "Sanctoralis",
-  "description": "Illustrated compendium of Catholic Christian saints, recorded miracles, explanations, feast calendar, and live global archive of 10,000+ entries.",
+  "description": "Illustrated compendium of 105+ Catholic saints, miracles with explanations, complete 73-book Catholic Bible, 10,000+ live global index, and 100+ world languages.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#FAF6F0",
@@ -9,8 +9,8 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./assets/rose-window.jpg",
-      "sizes": "512x512",
+      "src": "./assets/logo.jpg",
+      "sizes": "1024x1024",
       "type": "image/jpeg",
       "purpose": "any"
     }

@@ -6,8 +6,10 @@ import {
   MIRACLE_SPOTLIGHTS,
   MONTHS
 } from './data/index.js';
+import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
+import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js';
 
-const FALLBACK_PORTRAIT = './assets/rose-window.jpg';
+const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';
 const PAGE_STEP = 16;
 
@@ -37,6 +39,9 @@ const state = {
   activeUniversalTitle: null,
   readerFontPx: 17,
   theme: 'light',
+  // World Language state
+  lang: 'en',
+  wikiLang: 'en',
   // Universal 10,000+ live archive state
   uniCategory: 'catholic-saints',
   uniQuery: '',
@@ -45,7 +50,16 @@ const state = {
   uniContinue: null,
   uniNextOffset: null,
   uniTotalHits: null,
-  uniLoading: false
+  uniLoading: false,
+  // Catholic Bible state
+  bibleBookNr: 43, // Start at Gospel of John 1
+  bibleChapter: 1,
+  bibleTranslation: 'drc',
+  bibleFontPx: 18,
+  bibleVerses: [],
+  bibleTab: 'all',
+  bibleBookSearch: '',
+  bibleVerseFilter: ''
 };
 
 const el = (id) => document.getElementById(id);
@@ -59,7 +73,6 @@ function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
-// Strict URL sanitizer preventing javascript:, data:, or malformed schemes
 function safeHttpUrl(url, fallback = '') {
   if (!url) return fallback;
   const trimmed = String(url).trim();
@@ -83,7 +96,7 @@ function showToast(msg) {
   toast.textContent = msg;
   toast.classList.add('show');
   window.clearTimeout(showToast._timer);
-  showToast._timer = window.setTimeout(() => toast.classList.remove('show'), 2400);
+  showToast._timer = window.setTimeout(() => toast.classList.remove('show'), 2500);
 }
 
 function getEraLabel(eraId) {
@@ -91,7 +104,7 @@ function getEraLabel(eraId) {
 }
 
 function cleanSortName(saint) {
-  return saint.name.replace(/^St\.\s+(Pope\s+)?/i, '').trim();
+  return saint.name.replace(/^Sts?\.\s+(Pope\s+|Sir\s+)?/i, '').trim();
 }
 
 function getTotalMiracles() {
@@ -108,6 +121,145 @@ document.addEventListener('error', (event) => {
     target.src = fallback;
   }
 }, true);
+
+// =====================================================================
+// SCROLL ANIMATIONS, PROGRESS BAR, PARALLAX & BACK TO TOP
+// =====================================================================
+function initScrollExperience() {
+  const progressBar = el('scroll-progress');
+  const header = el('site-header');
+  const heroBg = el('hero-bg');
+  const topBtn = el('back-to-top');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let ticking = false;
+  function updateScroll() {
+    const y = window.scrollY || 0;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (progressBar) {
+      progressBar.style.width = `${Math.min(100, (y / max) * 100)}%`;
+    }
+    if (header) {
+      header.classList.toggle('scrolled', y > 24);
+    }
+    if (topBtn) {
+      topBtn.classList.toggle('visible', y > 520);
+    }
+    if (heroBg && !reducedMotion && y < 900) {
+      heroBg.style.transform = `translate3d(0, ${y * 0.16}px, 0) scale(1.04)`;
+    }
+    ticking = false;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      window.requestAnimationFrame(updateScroll);
+      ticking = true;
+    }
+  }, { passive: true });
+  updateScroll();
+
+  if (topBtn) {
+    topBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  const revealEls = document.querySelectorAll('.reveal');
+  if (reducedMotion || !('IntersectionObserver' in window)) {
+    revealEls.forEach((node) => node.classList.add('in-view'));
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in-view');
+        observer.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.06, rootMargin: '0px 0px -40px 0px' });
+
+  revealEls.forEach((node) => observer.observe(node));
+}
+
+// =====================================================================
+// WORLD LANGUAGE SWITCHER (109 LANGUAGES + 16 INSTANT UI PACKS)
+// =====================================================================
+function getCurrentWikiHost() {
+  const host = state.wikiLang || 'en';
+  return `https://${host}.wikipedia.org/w/api.php`;
+}
+
+function applyLanguage(code, toastMsg = true) {
+  const langObj = WORLD_LANGUAGES.find((l) => l.code === code) || WORLD_LANGUAGES[0];
+  state.lang = langObj.code;
+  state.wikiLang = langObj.wiki || 'en';
+
+  const pack = UI_TRANSLATIONS[langObj.code] || UI_TRANSLATIONS.en;
+  document.documentElement.lang = langObj.code;
+  document.documentElement.dir = pack.dir || 'ltr';
+
+  el('lang-code-label').textContent = langObj.code.toUpperCase().slice(0, 2);
+
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    const key = node.dataset.i18n;
+    if (pack[key]) node.textContent = pack[key];
+  });
+  if (pack.heroTitle) el('hero-title').innerHTML = pack.heroTitle;
+  if (pack.searchPlaceholder) el('hero-search-input').placeholder = pack.searchPlaceholder;
+
+  // Update Google Translate full-page link for ANY language in the world
+  const fullLink = el('google-translate-full-link');
+  if (fullLink) {
+    const pageUrl = encodeURIComponent(location.href.startsWith('http') ? location.href : 'https://miraclesp.xyz/');
+    fullLink.href = `https://translate.google.com/translate?sl=en&tl=${encodeURIComponent(langObj.code)}&u=${pageUrl}`;
+    fullLink.textContent = `Translate Full Page (${langObj.name}) ↗`;
+  }
+
+  renderLanguageGrid(el('lang-search-input')?.value || '');
+
+  // Reload live archive in the user's selected Wikipedia edition when searching or browsing
+  if (state.uniQuery) {
+    void loadUniversalSearch(state.uniQuery, state.uniMode, 0, false);
+  }
+
+  if (toastMsg) {
+    showToast(UI_TRANSLATIONS[langObj.code]
+      ? `Language switched to ${langObj.native} (${langObj.name})`
+      : `Selected ${langObj.name} — tap "Translate Full Page" for all curated stories`);
+  }
+}
+
+function renderLanguageGrid(query = '') {
+  const q = query.trim().toLowerCase();
+  const filtered = WORLD_LANGUAGES.filter((l) =>
+    !q || l.name.toLowerCase().includes(q) || l.native.toLowerCase().includes(q) || l.code.toLowerCase().includes(q)
+  );
+
+  el('lang-grid').innerHTML = filtered.map((l) => `
+    <button class="lang-option ${state.lang === l.code ? 'active' : ''}" type="button" data-pick-lang="${escapeHtml(l.code)}">
+      <strong>${escapeHtml(l.native)}</strong>
+      <span>${escapeHtml(l.name)}${UI_TRANSLATIONS[l.code] ? ' · Built-in' : ''}</span>
+    </button>
+  `).join('');
+}
+
+function openLangModal() {
+  renderLanguageGrid('');
+  const m = el('lang-modal');
+  m.classList.add('open');
+  m.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  window.setTimeout(() => el('lang-search-input')?.focus(), 120);
+}
+
+function closeLangModal() {
+  const m = el('lang-modal');
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
 
 // =====================================================================
 // HERO & FEAST DAY SPOTLIGHT
@@ -187,7 +339,7 @@ function renderSpotlightGallery() {
 }
 
 // =====================================================================
-// CURATED DIRECTORY FILTERS, ERA TABS, ALPHABET BAR
+// CURATED DIRECTORY (105+ SAINTS)
 // =====================================================================
 function populateFilterControls() {
   el('filter-region').innerHTML = REGIONS
@@ -240,19 +392,11 @@ function getFilteredSaints() {
 
     if (q) {
       const haystack = [
-        saint.name,
-        saint.fullName,
-        saint.title,
-        saint.origin,
-        saint.region,
-        saint.feastDay,
-        saint.shortSummary,
-        ...saint.patronage,
-        ...saint.symbols,
+        saint.name, saint.fullName, saint.title, saint.origin, saint.region,
+        saint.feastDay, saint.shortSummary, ...saint.patronage, ...saint.symbols,
         ...saint.story,
         ...saint.miracles.map((m) => `${m.title} ${m.type} ${m.description} ${m.explanation}`),
-        saint.explanation.historicalContext,
-        saint.explanation.spiritualMeaning
+        saint.explanation.historicalContext, saint.explanation.spiritualMeaning
       ].join(' ').toLowerCase();
       return haystack.includes(q);
     }
@@ -351,7 +495,7 @@ function renderDirectory() {
     moreWrap.innerHTML = '';
   }
 
-  document.querySelectorAll('.era-chip').forEach((btn) => {
+  document.querySelectorAll('#era-tabs .era-chip').forEach((btn) => {
     const active = btn.dataset.era === state.era;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
@@ -376,12 +520,154 @@ function resetFilters() {
 }
 
 // =====================================================================
-// UNIVERSAL 10,000+ LIVE SAINTS & MIRACLES EXPLORER
-// Uses hardened Node /api/archive proxy first, seamlessly falls back to
-// CORS-enabled Wikipedia API when hosted statically (e.g. GitHub Pages).
+// COMPLETE 73-BOOK CATHOLIC BIBLE READER (DRC + WEB)
 // =====================================================================
-function normalizeDirectWikiPage(p) {
+function initBibleControls() {
+  el('featured-passages').innerHTML = FEATURED_PASSAGES.map((p) => `
+    <button class="passage-chip" type="button" data-bible-jump="${p.nr}:${p.chapter}">${escapeHtml(p.label)}</button>
+  `).join('');
+
+  el('bible-book-select').innerHTML = CATHOLIC_BIBLE_BOOKS.map((b) =>
+    `<option value="${b.nr}">${escapeHtml(b.name)}${b.deuterocanon ? ' ★' : ''} (${b.testament})</option>`
+  ).join('');
+
+  renderBibleChapterOptions();
+  renderBibleBooksGrid();
+}
+
+function renderBibleChapterOptions() {
+  const book = CATHOLIC_BIBLE_BOOKS.find((b) => b.nr === state.bibleBookNr) || CATHOLIC_BIBLE_BOOKS[0];
+  el('bible-book-select').value = String(book.nr);
+  el('bible-chapter-select').innerHTML = Array.from({ length: book.chapters }, (_, i) =>
+    `<option value="${i + 1}">Chapter ${i + 1}</option>`
+  ).join('');
+  el('bible-chapter-select').value = String(Math.min(state.bibleChapter, book.chapters));
+}
+
+function renderBibleBooksGrid() {
+  const q = state.bibleBookSearch.trim().toLowerCase();
+  const list = CATHOLIC_BIBLE_BOOKS.filter((b) => {
+    if (state.bibleTab === 'OT' && b.testament !== 'OT') return false;
+    if (state.bibleTab === 'NT' && b.testament !== 'NT') return false;
+    if (state.bibleTab === 'deut' && !b.deuterocanon) return false;
+    if (q) {
+      return `${b.name} ${b.group} ${b.summary}`.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  el('bible-books-grid').innerHTML = list.map((b) => `
+    <button class="book-card ${b.nr === state.bibleBookNr ? 'active' : ''}" type="button" data-bible-book="${b.nr}">
+      <div class="book-card-top">
+        <span class="book-group">${escapeHtml(b.group)}</span>
+        ${b.deuterocanon ? '<span class="deut-pill">Deuterocanon</span>' : ''}
+      </div>
+      <div class="book-name">${escapeHtml(b.name)}</div>
+      <p class="book-ch-count">${b.chapters} chapter${b.chapters === 1 ? '' : 's'}</p>
+      <p class="book-summary">${escapeHtml(b.summary)}</p>
+    </button>
+  `).join('');
+
+  document.querySelectorAll('[data-bible-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.bibleTab === state.bibleTab);
+  });
+}
+
+function renderBibleVerses() {
+  const book = CATHOLIC_BIBLE_BOOKS.find((b) => b.nr === state.bibleBookNr) || CATHOLIC_BIBLE_BOOKS[0];
+  const container = el('bible-verses');
+  container.style.setProperty('--bible-size', `${state.bibleFontPx}px`);
+
+  const q = state.bibleVerseFilter.trim().toLowerCase();
+  const filtered = state.bibleVerses.filter((v) =>
+    !q || String(v.verse).includes(q) || v.text.toLowerCase().includes(q)
+  );
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<p class="bible-loading">No verses match "${escapeHtml(q)}" in ${escapeHtml(book.name)} ${state.bibleChapter}.</p>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((v) => `
+    <span class="verse-line" data-copy-verse="${escapeHtml(`${book.name} ${state.bibleChapter}:${v.verse} — "${v.text.trim()}"`)}">
+      <sup class="verse-num">${escapeHtml(v.verse)}</sup>${escapeHtml(v.text.trim())}
+    </span>
+  `).join('');
+}
+
+async function loadBibleChapter(nr, chapter, scrollToReader = false) {
+  const book = CATHOLIC_BIBLE_BOOKS.find((b) => b.nr === Number(nr)) || CATHOLIC_BIBLE_BOOKS[0];
+  const ch = Math.max(1, Math.min(Number(chapter) || 1, book.chapters));
+  state.bibleBookNr = book.nr;
+  state.bibleChapter = ch;
+  state.bibleVerseFilter = '';
+  el('bible-verse-filter').value = '';
+
+  renderBibleChapterOptions();
+  renderBibleBooksGrid();
+
+  el('bible-meta').textContent = `${book.testament === 'OT' ? 'Old Testament' : 'New Testament'} · ${book.group}${book.deuterocanon ? ' · Deuterocanonical' : ''}`;
+  el('bible-chapter-title').textContent = `${book.name} ${ch}`;
+  el('bible-summary').textContent = book.summary;
+  el('bible-verses').innerHTML = `<p class="bible-loading">Loading ${escapeHtml(book.name)} Chapter ${ch}…</p>`;
+
+  if (scrollToReader) {
+    el('bible-reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  try {
+    let verses = [];
+    if (state.bibleTranslation === 'drc') {
+      const resp = await fetch(`https://api.getbible.net/v2/douayrheims/${book.nr}/${ch}.json`);
+      if (!resp.ok) throw new Error('DRC fetch failed');
+      const data = await resp.json();
+      verses = (data.verses || []).map((v) => ({ verse: v.verse, text: v.text }));
+    } else {
+      const resp = await fetch(`https://bible-api.com/${encodeURIComponent(book.webName)}+${ch}?translation=web`);
+      if (!resp.ok) throw new Error('WEB fetch failed');
+      const data = await resp.json();
+      verses = (data.verses || []).map((v) => ({ verse: v.verse, text: v.text }));
+    }
+    state.bibleVerses = verses;
+    renderBibleVerses();
+  } catch {
+    // Automatic secondary fallback between DRC and WEB
+    try {
+      const fallbackUrl = state.bibleTranslation === 'drc'
+        ? `https://bible-api.com/${encodeURIComponent(book.webName)}+${ch}?translation=web`
+        : `https://api.getbible.net/v2/douayrheims/${book.nr}/${ch}.json`;
+      const resp = await fetch(fallbackUrl);
+      if (!resp.ok) throw new Error('Fallback failed');
+      const data = await resp.json();
+      state.bibleVerses = (data.verses || []).map((v) => ({ verse: v.verse, text: v.text }));
+      renderBibleVerses();
+    } catch {
+      el('bible-verses').innerHTML = `<p class="bible-loading">Could not load Scripture right now. You can read directly at <a href="https://bible.usccb.org/bible" target="_blank" rel="noopener noreferrer">USCCB Bible &nearr;</a>.</p>`;
+    }
+  }
+}
+
+function stepBibleChapter(delta) {
+  const idx = CATHOLIC_BIBLE_BOOKS.findIndex((b) => b.nr === state.bibleBookNr);
+  const book = CATHOLIC_BIBLE_BOOKS[idx];
+  if (!book) return;
+  const nextCh = state.bibleChapter + delta;
+  if (nextCh >= 1 && nextCh <= book.chapters) {
+    void loadBibleChapter(book.nr, nextCh);
+  } else if (delta > 0 && idx + 1 < CATHOLIC_BIBLE_BOOKS.length) {
+    void loadBibleChapter(CATHOLIC_BIBLE_BOOKS[idx + 1].nr, 1);
+  } else if (delta < 0 && idx - 1 >= 0) {
+    const prevBook = CATHOLIC_BIBLE_BOOKS[idx - 1];
+    void loadBibleChapter(prevBook.nr, prevBook.chapters);
+  }
+}
+
+// =====================================================================
+// UNIVERSAL 10,000+ LIVE SAINTS & MIRACLES EXPLORER (MULTILINGUAL!)
+// =====================================================================
+function normalizeDirectWikiPage(p, wikiLang) {
   const imgFile = p.pageimage || null;
+  const host = wikiLang || 'en';
   return {
     title: p.title || '',
     extract: (p.extract || '').trim(),
@@ -389,25 +675,15 @@ function normalizeDirectWikiPage(p) {
     thumb: p.thumbnail?.source ? p.thumbnail.source.split('?')[0] : null,
     imageFile: imgFile,
     commonsUrl: imgFile ? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(imgFile)}` : null,
-    sourceUrl: p.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent((p.title || '').replace(/ /g, '_'))}`
+    sourceUrl: p.fullurl || `https://${host}.wikipedia.org/wiki/${encodeURIComponent((p.title || '').replace(/ /g, '_'))}`
   };
 }
 
-async function fetchArchiveJson(proxyPath, directParams) {
-  // Attempt same-origin hardened proxy API first (active on Cloud Run / Node)
-  if (location.protocol.startsWith('http')) {
-    try {
-      const resp = await fetch(proxyPath, { headers: { Accept: 'application/json' } });
-      if (resp.ok) return await resp.json();
-    } catch {
-      // Static hosting fallback below
-    }
-  }
+async function fetchWikiDirect(directParams, wikiLang = 'en') {
   const qs = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...directParams });
-  const resp = await fetch(`https://en.wikipedia.org/w/api.php?${qs.toString()}`);
+  const resp = await fetch(`https://${wikiLang}.wikipedia.org/w/api.php?${qs.toString()}`);
   if (!resp.ok) throw new Error('Archive unavailable');
-  const data = await resp.json();
-  return { __direct: true, data };
+  return await resp.json();
 }
 
 function renderUniversalTabs() {
@@ -435,7 +711,7 @@ function renderUniversalGrid() {
   }
 
   if (state.uniItems.length === 0) {
-    status.textContent = 'No live entries found for this filter. Try another search term or category.';
+    status.textContent = 'No live entries found for this filter. Try another search term or switch back to English.';
     grid.innerHTML = '';
     moreWrap.innerHTML = '';
     return;
@@ -443,7 +719,7 @@ function renderUniversalGrid() {
 
   if (state.uniQuery) {
     const hitsLabel = state.uniTotalHits ? ` from ~${state.uniTotalHits.toLocaleString()} indexed articles` : '';
-    status.innerHTML = `Showing <strong>${state.uniItems.length}</strong> live results for &ldquo;${escapeHtml(state.uniQuery)}&rdquo;${hitsLabel}`;
+    status.innerHTML = `Showing <strong>${state.uniItems.length}</strong> live results (${state.wikiLang.toUpperCase()}) for &ldquo;${escapeHtml(state.uniQuery)}&rdquo;${hitsLabel}`;
   } else {
     const catObj = UNIVERSAL_CATEGORIES.find((c) => c.id === state.uniCategory);
     status.innerHTML = `Browsing <strong>${escapeHtml(catObj?.label || 'Catholic Saints')}</strong> &mdash; <strong>${state.uniItems.length}</strong> loaded live (tap any card for full biography &amp; source)`;
@@ -501,7 +777,6 @@ async function loadUniversalCategory(catId, cont = null, append = false) {
   renderUniversalGrid();
 
   try {
-    const proxyUrl = `/api/archive/category?cat=${encodeURIComponent(cat.id)}${cont ? `&continue=${encodeURIComponent(cont)}` : ''}`;
     const directParams = {
       action: 'query',
       generator: 'categorymembers',
@@ -519,22 +794,13 @@ async function loadUniversalCategory(catId, cont = null, append = false) {
     };
     if (cont) directParams.gcmcontinue = cont;
 
-    const payload = await fetchArchiveJson(proxyUrl, directParams);
-    let items;
-    let nextContinue;
-    if (payload.__direct) {
-      items = (payload.data.query?.pages || []).filter((p) => p.ns === 0).map(normalizeDirectWikiPage);
-      nextContinue = payload.data.continue?.gcmcontinue || null;
-    } else {
-      items = payload.items || [];
-      nextContinue = payload.nextContinue || null;
-    }
-
+    const data = await fetchWikiDirect(directParams, 'en');
+    const items = (data.query?.pages || []).filter((p) => p.ns === 0).map((p) => normalizeDirectWikiPage(p, 'en'));
     state.uniItems = append ? [...state.uniItems, ...items] : items;
-    state.uniContinue = nextContinue;
+    state.uniContinue = data.continue?.gcmcontinue || null;
     state.uniNextOffset = null;
   } catch {
-    el('universal-status').textContent = 'Live archive temporarily unreachable. Browse all 73 curated flagship saints above.';
+    el('universal-status').textContent = 'Live archive temporarily unreachable. Browse all 105 curated flagship saints above.';
   } finally {
     state.uniLoading = false;
     renderUniversalGrid();
@@ -555,12 +821,14 @@ async function loadUniversalSearch(query, mode = 'saints', offset = 0, append = 
   renderUniversalTabs();
   renderUniversalGrid();
 
+  const wLang = state.wikiLang || 'en';
   try {
-    const proxyUrl = `/api/archive/search?q=${encodeURIComponent(clean)}&mode=${encodeURIComponent(mode)}&offset=${offset}`;
-    const scopedQ = mode === 'miracles'
-      ? `${clean} Catholic miracle OR apparition OR shrine`
-      : `${clean} Catholic saint OR martyr OR blessed`;
-    const directParams = {
+    const scopedQ = wLang === 'en'
+      ? (mode === 'miracles'
+        ? `${clean} Catholic miracle OR apparition OR shrine`
+        : `${clean} Catholic saint OR martyr OR blessed`)
+      : clean;
+    const data = await fetchWikiDirect({
       action: 'query',
       generator: 'search',
       gsrsearch: scopedQ,
@@ -574,27 +842,15 @@ async function loadUniversalSearch(query, mode = 'saints', offset = 0, append = 
       explaintext: '1',
       exchars: '260',
       exlimit: 'max'
-    };
+    }, wLang);
 
-    const payload = await fetchArchiveJson(proxyUrl, directParams);
-    let items;
-    let nextOffset;
-    let totalHits;
-    if (payload.__direct) {
-      items = (payload.data.query?.pages || [])
-        .sort((a, b) => (a.index || 0) - (b.index || 0))
-        .map(normalizeDirectWikiPage);
-      nextOffset = payload.data.continue?.gsroffset ?? null;
-      totalHits = payload.data.query?.searchinfo?.totalhits ?? null;
-    } else {
-      items = payload.items || [];
-      nextOffset = payload.nextOffset ?? null;
-      totalHits = payload.totalHits ?? null;
-    }
+    const items = (data.query?.pages || [])
+      .sort((a, b) => (a.index || 0) - (b.index || 0))
+      .map((p) => normalizeDirectWikiPage(p, wLang));
 
     state.uniItems = append ? [...state.uniItems, ...items] : items;
-    state.uniNextOffset = nextOffset;
-    state.uniTotalHits = totalHits;
+    state.uniNextOffset = data.continue?.gsroffset ?? null;
+    state.uniTotalHits = data.query?.searchinfo?.totalhits ?? null;
     state.uniContinue = null;
   } catch {
     el('universal-status').textContent = 'Live search temporarily unavailable. Please try again shortly.';
@@ -618,9 +874,9 @@ async function openUniversalModal(title) {
   backdrop.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 
+  const wLang = state.uniQuery ? (state.wikiLang || 'en') : 'en';
   try {
-    const proxyUrl = `/api/archive/page?title=${encodeURIComponent(title)}`;
-    const payload = await fetchArchiveJson(proxyUrl, {
+    const data = await fetchWikiDirect({
       action: 'query',
       redirects: '1',
       titles: title,
@@ -631,12 +887,9 @@ async function openUniversalModal(title) {
       exintro: '1',
       explaintext: '1',
       exlimit: '1'
-    });
+    }, wLang);
 
-    const page = payload.__direct
-      ? normalizeDirectWikiPage((payload.data.query?.pages || [])[0] || { title })
-      : payload;
-
+    const page = normalizeDirectWikiPage((data.query?.pages || [])[0] || { title }, wLang);
     const paragraphs = (page.extract || 'Full historical details are available at the linked reference source below.')
       .split(/\n+/)
       .filter((p) => p.trim().length > 0);
@@ -665,7 +918,7 @@ async function openUniversalModal(title) {
           <p class="modal-era-line">Universal 10,000+ Archive &middot; Live Entry</p>
           <h2 class="modal-saint-name" id="modal-title">${escapeHtml(page.title)}</h2>
           ${page.description ? `<p class="modal-saint-title">${escapeHtml(page.description)}</p>` : ''}
-          <p class="prose-text" style="font-size:0.94rem;">Loaded live from the public Wikipedia &amp; Wikimedia Commons archive so Sanctoralis can cover tens of thousands of saints, blesseds, apparitions, and historic miracles worldwide.</p>
+          <p class="prose-text" style="font-size:0.94rem;">Loaded live from the public Wikipedia &amp; Wikimedia Commons archive.</p>
           <div style="margin-top:18px;">
             <a class="btn-primary" href="${safeHttpUrl(page.sourceUrl)}" target="_blank" rel="noopener noreferrer">Read Complete Source Article &nearr;</a>
           </div>
@@ -686,7 +939,7 @@ async function openUniversalModal(title) {
 }
 
 // =====================================================================
-// FEAST DAY CALENDAR
+// FEAST DAY CALENDAR & MIRACLE TAXONOMY
 // =====================================================================
 function renderCalendar() {
   const now = new Date();
@@ -729,9 +982,6 @@ function renderCalendar() {
   }).join('');
 }
 
-// =====================================================================
-// MIRACLE TAXONOMY CARDS
-// =====================================================================
 function renderMiracleTypes() {
   el('miracle-types-grid').innerHTML = MIRACLE_CATEGORIES
     .filter((c) => c.id !== 'all')
@@ -939,9 +1189,7 @@ function openSaintModal(saintId, pushHash = true) {
   backdrop.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 
-  if (pushHash) {
-    history.replaceState(null, '', `#saint/${saint.id}`);
-  }
+  if (pushHash) history.replaceState(null, '', `#saint/${saint.id}`);
 }
 
 function closeSaintModal() {
@@ -979,58 +1227,59 @@ function toggleTheme() {
 function bindEvents() {
   document.addEventListener('click', (e) => {
     const openTarget = e.target.closest('[data-open-saint]');
-    if (openTarget) {
-      e.preventDefault();
-      openSaintModal(openTarget.dataset.openSaint);
-      return;
-    }
+    if (openTarget) { e.preventDefault(); openSaintModal(openTarget.dataset.openSaint); return; }
 
     const uniTarget = e.target.closest('[data-open-uni]');
-    if (uniTarget) {
-      e.preventDefault();
-      void openUniversalModal(uniTarget.dataset.openUni);
-      return;
-    }
+    if (uniTarget) { e.preventDefault(); void openUniversalModal(uniTarget.dataset.openUni); return; }
 
     const uniCatBtn = e.target.closest('[data-uni-cat]');
-    if (uniCatBtn) {
-      el('universal-search-input').value = '';
-      void loadUniversalCategory(uniCatBtn.dataset.uniCat, null, false);
-      return;
-    }
+    if (uniCatBtn) { el('universal-search-input').value = ''; void loadUniversalCategory(uniCatBtn.dataset.uniCat, null, false); return; }
 
     const eraBtn = e.target.closest('[data-era]');
-    if (eraBtn) {
-      state.era = eraBtn.dataset.era;
-      state.visibleCount = PAGE_STEP;
-      renderDirectory();
-      return;
-    }
+    if (eraBtn) { state.era = eraBtn.dataset.era; state.visibleCount = PAGE_STEP; renderDirectory(); return; }
 
     const alphaBtn = e.target.closest('[data-letter]');
-    if (alphaBtn && !alphaBtn.disabled) {
-      state.letter = alphaBtn.dataset.letter;
-      state.visibleCount = PAGE_STEP;
-      renderDirectory();
-      return;
-    }
+    if (alphaBtn && !alphaBtn.disabled) { state.letter = alphaBtn.dataset.letter; state.visibleCount = PAGE_STEP; renderDirectory(); return; }
 
     const monthBtn = e.target.closest('[data-month]');
-    if (monthBtn) {
-      state.selectedMonth = Number(monthBtn.dataset.month);
-      renderCalendar();
-      return;
-    }
+    if (monthBtn) { state.selectedMonth = Number(monthBtn.dataset.month); renderCalendar(); return; }
 
     const mtypeBtn = e.target.closest('[data-filter-miracle]');
     if (mtypeBtn) {
       state.miracle = mtypeBtn.dataset.filterMiracle;
-      state.era = 'all';
-      state.letter = 'all';
-      state.visibleCount = PAGE_STEP;
+      state.era = 'all'; state.letter = 'all'; state.visibleCount = PAGE_STEP;
       el('filter-miracle').value = state.miracle;
       renderDirectory();
       el('explore').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    const bibleTabBtn = e.target.closest('[data-bible-tab]');
+    if (bibleTabBtn) { state.bibleTab = bibleTabBtn.dataset.bibleTab; renderBibleBooksGrid(); return; }
+
+    const bibleBookBtn = e.target.closest('[data-bible-book]');
+    if (bibleBookBtn) { void loadBibleChapter(Number(bibleBookBtn.dataset.bibleBook), 1, true); return; }
+
+    const bibleJump = e.target.closest('[data-bible-jump]');
+    if (bibleJump) {
+      const [nr, ch] = bibleJump.dataset.bibleJump.split(':').map(Number);
+      void loadBibleChapter(nr, ch, true);
+      return;
+    }
+
+    const verseTarget = e.target.closest('[data-copy-verse]');
+    if (verseTarget) {
+      const text = verseTarget.dataset.copyVerse;
+      navigator.clipboard?.writeText(text)
+        .then(() => showToast('Verse copied to clipboard'))
+        .catch(() => showToast('Tap and hold to copy verse'));
+      return;
+    }
+
+    const pickLang = e.target.closest('[data-pick-lang]');
+    if (pickLang) {
+      applyLanguage(pickLang.dataset.pickLang, true);
+      closeLangModal();
     }
   });
 
@@ -1041,8 +1290,9 @@ function bindEvents() {
     if (e.key === 'Enter' && e.target.matches('[data-open-uni]') && e.target.tagName !== 'BUTTON') {
       void openUniversalModal(e.target.dataset.openUni);
     }
-    if (e.key === 'Escape' && (state.activeSaintId || state.activeUniversalTitle)) {
-      closeSaintModal();
+    if (e.key === 'Escape') {
+      if (el('lang-modal').classList.contains('open')) closeLangModal();
+      else if (state.activeSaintId || state.activeUniversalTitle) closeSaintModal();
     } else if (e.key === 'ArrowRight' && state.activeSaintId) {
       navigateModal(1);
     } else if (e.key === 'ArrowLeft' && state.activeSaintId) {
@@ -1057,9 +1307,7 @@ function bindEvents() {
   el('hero-search-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = el('hero-search-input').value;
-    state.search = q;
-    state.letter = 'all';
-    state.visibleCount = PAGE_STEP;
+    state.search = q; state.letter = 'all'; state.visibleCount = PAGE_STEP;
     el('filter-search').value = q;
     renderDirectory();
     if (q.trim().length >= 2) {
@@ -1073,55 +1321,50 @@ function bindEvents() {
     e.preventDefault();
     const q = el('universal-search-input').value;
     const mode = el('universal-mode').value;
-    if (q.trim().length < 2) {
-      void loadUniversalCategory(state.uniCategory, null, false);
-      return;
-    }
+    if (q.trim().length < 2) { void loadUniversalCategory(state.uniCategory, null, false); return; }
     void loadUniversalSearch(q, mode, 0, false);
   });
 
   el('filter-search').addEventListener('input', (e) => {
-    state.search = e.target.value;
-    el('hero-search-input').value = state.search;
-    state.visibleCount = PAGE_STEP;
-    renderDirectory();
+    state.search = e.target.value; el('hero-search-input').value = state.search;
+    state.visibleCount = PAGE_STEP; renderDirectory();
   });
-
-  el('filter-region').addEventListener('change', (e) => {
-    state.region = e.target.value;
-    state.visibleCount = PAGE_STEP;
-    renderDirectory();
-  });
-
-  el('filter-miracle').addEventListener('change', (e) => {
-    state.miracle = e.target.value;
-    state.visibleCount = PAGE_STEP;
-    renderDirectory();
-  });
-
-  el('filter-sort').addEventListener('change', (e) => {
-    state.sort = e.target.value;
-    renderDirectory();
-  });
-
+  el('filter-region').addEventListener('change', (e) => { state.region = e.target.value; state.visibleCount = PAGE_STEP; renderDirectory(); });
+  el('filter-miracle').addEventListener('change', (e) => { state.miracle = e.target.value; state.visibleCount = PAGE_STEP; renderDirectory(); });
+  el('filter-sort').addEventListener('change', (e) => { state.sort = e.target.value; renderDirectory(); });
   el('reset-filters-btn').addEventListener('click', resetFilters);
   el('empty-reset-btn').addEventListener('click', resetFilters);
 
+  // Bible controls
+  el('bible-book-select').addEventListener('change', (e) => void loadBibleChapter(Number(e.target.value), 1));
+  el('bible-chapter-select').addEventListener('change', (e) => void loadBibleChapter(state.bibleBookNr, Number(e.target.value)));
+  el('bible-translation-select').addEventListener('change', (e) => {
+    state.bibleTranslation = e.target.value;
+    void loadBibleChapter(state.bibleBookNr, state.bibleChapter);
+  });
+  el('bible-prev-ch').addEventListener('click', () => stepBibleChapter(-1));
+  el('bible-next-ch').addEventListener('click', () => stepBibleChapter(1));
+  el('bible-font-dec').addEventListener('click', () => { state.bibleFontPx = Math.max(14, state.bibleFontPx - 1); renderBibleVerses(); });
+  el('bible-font-inc').addEventListener('click', () => { state.bibleFontPx = Math.min(26, state.bibleFontPx + 1); renderBibleVerses(); });
+  el('bible-verse-filter').addEventListener('input', (e) => { state.bibleVerseFilter = e.target.value; renderBibleVerses(); });
+  el('bible-book-search').addEventListener('input', (e) => { state.bibleBookSearch = e.target.value; renderBibleBooksGrid(); });
+
+  // Language picker modal
+  el('lang-btn').addEventListener('click', openLangModal);
+  el('lang-close-btn').addEventListener('click', closeLangModal);
+  el('lang-modal').addEventListener('click', (e) => { if (e.target === el('lang-modal')) closeLangModal(); });
+  el('lang-search-input').addEventListener('input', (e) => renderLanguageGrid(e.target.value));
+
+  // Header & modal controls
   el('theme-toggle').addEventListener('click', toggleTheme);
   el('quick-search-btn').addEventListener('click', () => {
     el('explore').scrollIntoView({ behavior: 'smooth' });
     window.setTimeout(() => el('filter-search').focus(), 220);
   });
-  el('mobile-menu-btn').addEventListener('click', () => {
-    el('nav-links').classList.toggle('open');
-  });
-  el('nav-links').addEventListener('click', () => {
-    el('nav-links').classList.remove('open');
-  });
+  el('mobile-menu-btn').addEventListener('click', () => el('nav-links').classList.toggle('open'));
+  el('nav-links').addEventListener('click', () => el('nav-links').classList.remove('open'));
 
-  el('saint-modal').addEventListener('click', (e) => {
-    if (e.target === el('saint-modal')) closeSaintModal();
-  });
+  el('saint-modal').addEventListener('click', (e) => { if (e.target === el('saint-modal')) closeSaintModal(); });
   el('modal-close-btn').addEventListener('click', closeSaintModal);
   el('modal-prev-btn').addEventListener('click', () => navigateModal(-1));
   el('modal-next-btn').addEventListener('click', () => navigateModal(1));
@@ -1134,20 +1377,13 @@ function bindEvents() {
     el('modal-content').style.setProperty('--reader-size', `${state.readerFontPx}px`);
   });
   el('copy-link-btn').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      showToast('Direct link copied to clipboard');
-    } catch {
-      showToast('Copy the URL from your address bar to share');
-    }
+    try { await navigator.clipboard.writeText(window.location.href); showToast('Direct link copied to clipboard'); }
+    catch { showToast('Copy the URL from your address bar to share'); }
   });
   el('print-btn').addEventListener('click', () => window.print());
 
   window.addEventListener('hashchange', () => {
-    if (location.hash.startsWith('#saint/')) {
-      const id = location.hash.slice('#saint/'.length);
-      openSaintModal(id, false);
-    }
+    if (location.hash.startsWith('#saint/')) openSaintModal(location.hash.slice('#saint/'.length), false);
   });
 }
 
@@ -1159,16 +1395,19 @@ function init() {
   renderSpotlightGallery();
   populateFilterControls();
   renderDirectory();
+  initBibleControls();
   renderCalendar();
   renderMiracleTypes();
   renderUniversalTabs();
+  applyLanguage('en', false);
   bindEvents();
+  initScrollExperience();
 
+  void loadBibleChapter(43, 1, false); // Start calmly at Gospel of John 1
   void loadUniversalCategory('catholic-saints', null, false);
 
   if (location.hash.startsWith('#saint/')) {
-    const id = location.hash.slice('#saint/'.length);
-    openSaintModal(id, false);
+    openSaintModal(location.hash.slice('#saint/'.length), false);
   }
 }
 

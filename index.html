@@ -1,59 +1,64 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Sanctoralis — Catholic Saints, Miracles, Stories &amp; Explanations</title>
-  <meta name="description" content="Explore a richly curated archive of Catholic Christian saints plus a live 10,000+ universal index of saints, blesseds, miracles, real-source artwork, shrine photographs, and spiritual explanations." />
+  <title>Sanctoralis — Catholic Saints, Miracles, Full 73-Book Bible &amp; Global Archive</title>
+  <meta name="description" content="Explore 105+ curated Catholic saints, miracles with explanations, real Wikimedia paintings &amp; shrine photos, the complete 73-book Catholic Bible (DRC &amp; WEB), a live 10,000+ global archive, and 100+ world languages." />
   <meta name="theme-color" content="#6D1F2C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sanctoralis" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' https://en.wikipedia.org; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' https://*.wikipedia.org https://api.getbible.net https://bible-api.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%236D1F2C' stroke='%23C69B42' stroke-width='2'/%3E%3Cpath d='M16 6v20M10 13h12' stroke='%23F2D289' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/jpeg" href="./assets/logo.jpg" />
+  <link rel="apple-touch-icon" href="./assets/logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Gold Reading Scroll Progress Bar -->
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
   <!-- Sticky Editorial Header -->
   <header class="site-header" id="site-header">
     <div class="container header-inner">
       <a class="brand" href="#top" aria-label="Sanctoralis Home">
-        <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <circle cx="20" cy="20" r="17.5" stroke="currentColor" stroke-width="1.5" />
-          <circle cx="20" cy="20" r="13.5" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 2.5" />
-          <path d="M20 7.5V32.5M12 16.5H28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          <circle cx="20" cy="16.5" r="2.2" fill="currentColor" />
-        </svg>
+        <span class="brand-logo-wrap">
+          <img class="brand-logo" src="./assets/logo.jpg" alt="Sanctoralis engraved cross emblem" />
+        </span>
         <span class="brand-text">
           <span class="brand-name">Sanctoralis</span>
-          <span class="brand-sub">Saints &amp; Miracles Archive</span>
+          <span class="brand-sub">Saints, Miracles &amp; Bible</span>
         </span>
       </a>
 
       <nav class="nav-links" id="nav-links" aria-label="Primary navigation">
-        <a href="#miracles-gallery">Miracle Art</a>
-        <a href="#explore">Curated Saints</a>
-        <a href="#universal">10,000+ Index</a>
-        <a href="#calendar">Feast Calendar</a>
-        <a href="#guide">Guide</a>
-        <a href="#sources">Sources</a>
+        <a href="#miracles-gallery" data-i18n="navArt">Miracle Art</a>
+        <a href="#explore" data-i18n="navSaints">Saints</a>
+        <a href="#bible" data-i18n="navBible">Holy Bible</a>
+        <a href="#universal" data-i18n="navUniversal">10,000+ Index</a>
+        <a href="#calendar" data-i18n="navCalendar">Calendar</a>
+        <a href="#guide" data-i18n="navGuide">Guide</a>
       </nav>
 
       <div class="header-actions">
-        <button class="icon-btn" id="quick-search-btn" type="button" title="Search saints (/)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <button class="icon-btn lang-btn" id="lang-btn" type="button" title="Choose language (100+ world languages)" aria-label="Choose language">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
+          <span id="lang-code-label">EN</span>
+        </button>
+        <button class="icon-btn" id="quick-search-btn" type="button" title="Search saints (/)" aria-label="Search saints">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
           <span class="kbd-hint">/</span>
         </button>
         <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle candlelit dark theme" title="Toggle reading theme">
-          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-          <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         </button>
         <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Open menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
       </div>
     </div>
@@ -62,25 +67,25 @@
   <main id="top">
     <!-- Hero Section -->
     <section class="hero" aria-label="Introduction">
-      <img class="hero-bg" src="./assets/hero-cathedral.jpg" alt="Sunlit limestone cathedral arches and stained glass" />
+      <img class="hero-bg" id="hero-bg" src="./assets/hero-cathedral.jpg" alt="Sunlit limestone cathedral arches and stained glass" />
       <div class="hero-overlay"></div>
       <div class="container hero-grid">
-        <div>
-          <p class="hero-eyebrow">Illustrated Compendium &middot; 1st to 21st Century</p>
-          <h1 class="hero-title">Lives of Grace,<br />Stories of Wonder</h1>
-          <p class="hero-lead">
-            An illustrated Catholic saints archive pairing real-source museum paintings, historic shrine photographs, full biographies, recorded miracles, and clear historical &amp; spiritual explanations—spanning from the Apostles to St. Carlo Acutis.
+        <div class="hero-copy">
+          <p class="hero-eyebrow" data-i18n="heroEyebrow">Illustrated Compendium &middot; 1st to 21st Century</p>
+          <h1 class="hero-title" id="hero-title">Lives of Grace,<br />Stories of Wonder</h1>
+          <p class="hero-lead" data-i18n="heroLead">
+            An illustrated Catholic library pairing real-source paintings, historic shrine photographs, 105+ curated saints, the complete 73-book Catholic Bible, and a live 10,000+ universal saints &amp; miracles index.
           </p>
 
           <form class="hero-search" id="hero-search-form" role="search">
-            <svg class="hero-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input id="hero-search-input" type="search" placeholder="Search saint, miracle, India, healing, patronage…" aria-label="Search saints and miracles" />
-            <button class="btn-primary" type="submit">Explore Archive</button>
+            <svg class="hero-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="hero-search-input" type="search" placeholder="Search saint, miracle, India, healing, Bible…" aria-label="Search saints and miracles" />
+            <button class="btn-primary" type="submit" data-i18n="searchBtn">Explore Archive</button>
           </form>
 
           <div class="hero-stats" aria-label="Archive summary">
             <div class="hero-stat">
-              <strong id="stat-saints">73</strong>
+              <strong id="stat-saints">105</strong>
               <span>Curated Saints</span>
             </div>
             <div class="hero-stat">
@@ -88,12 +93,12 @@
               <span>Miracles Explained</span>
             </div>
             <div class="hero-stat">
-              <strong>10,000+</strong>
-              <span>Live Global Index</span>
+              <strong>73</strong>
+              <span>Bible Books</span>
             </div>
             <div class="hero-stat">
-              <strong>91+</strong>
-              <span>Verified Artworks</span>
+              <strong>10,000+</strong>
+              <span>Live Global Index</span>
             </div>
           </div>
         </div>
@@ -105,34 +110,32 @@
     </section>
 
     <!-- Real Source Miracle Art & Sacred Shrines Gallery -->
-    <section class="section section-alt" id="miracles-gallery">
+    <section class="section section-alt reveal" id="miracles-gallery">
       <div class="container">
         <div class="section-head">
           <div>
             <p class="section-eyebrow">Verified Visual Sources</p>
-            <h2 class="section-title">Miracle Masterpieces &amp; Sacred Shrines</h2>
+            <h2 class="section-title" data-i18n="galleryTitle">Miracle Masterpieces &amp; Sacred Shrines</h2>
             <p class="section-sub">
               Real paintings by Caravaggio, Veronese, Bernini, and van Eyck alongside actual photographs of historic pilgrimage sites in India, Mexico, and Europe. Every image links straight to its public source.
             </p>
           </div>
-          <a class="btn-secondary" href="#guide">How Miracles Are Reviewed</a>
+          <a class="btn-secondary" href="#bible">Open Catholic Bible</a>
         </div>
 
-        <div class="gallery-scroll" id="spotlight-gallery">
-          <!-- Populated dynamically -->
-        </div>
+        <div class="gallery-scroll" id="spotlight-gallery"></div>
       </div>
     </section>
 
-    <!-- Interactive Directory -->
-    <section class="section" id="explore">
+    <!-- Interactive Curated Saints Directory (105+) -->
+    <section class="section reveal" id="explore">
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="section-eyebrow">Directory &amp; Index</p>
-            <h2 class="section-title">Explore Catholic Saints</h2>
+            <p class="section-eyebrow">Curated Compendium &middot; 105+ Flagship Biographies</p>
+            <h2 class="section-title" data-i18n="exploreTitle">Explore Catholic Saints</h2>
             <p class="section-sub">
-              Filter by era, region, miracle type, or alphabet. Because the Catholic Church recognizes over 10,000 saints and blesseds, this archive curates the most widely venerated figures across every continent—including deep coverage of Indian saints and recent canonizations.
+              Browse landmark figures across every era and continent—including Archangels, all major Apostles, Early Church Doctors, Indian saints, African &amp; Asian martyrs, and recent 2022–2025 canonizations—complete with miracles and clear explanations.
             </p>
           </div>
         </div>
@@ -140,7 +143,7 @@
         <div class="filter-panel">
           <div class="filter-top-row">
             <div class="search-box">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
               <input id="filter-search" type="search" placeholder="Search name, miracle, city, patronage…" aria-label="Filter saints directory" />
             </div>
             <select class="filter-select" id="filter-region" aria-label="Filter by region"></select>
@@ -158,7 +161,7 @@
         </div>
 
         <div class="results-bar">
-          <span id="results-count">Showing all saints</span>
+          <span id="results-count">Showing curated saints</span>
           <button class="reset-btn" id="reset-filters-btn" type="button" hidden>Reset all filters</button>
         </div>
 
@@ -173,15 +176,122 @@
       </div>
     </section>
 
+    <!-- COMPLETE 73-BOOK CATHOLIC BIBLE READER -->
+    <section class="section section-alt reveal" id="bible">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow" data-i18n="bibleEyebrow">Complete Sacred Scripture &middot; All 73 Books</p>
+            <h2 class="section-title" data-i18n="bibleTitle">The Entire Catholic Bible</h2>
+            <p class="section-sub" data-i18n="bibleSub">
+              Read all 46 Old Testament books (including the 7 Deuterocanonical books: Tobit, Judith, Wisdom, Sirach, Baruch, 1 &amp; 2 Maccabees) and 27 New Testament books chapter by chapter in Douay-Rheims (DRC) or World English Bible (WEB).
+            </p>
+          </div>
+          <a class="btn-secondary" href="https://bible.usccb.org/bible" target="_blank" rel="noopener noreferrer">USCCB NABRE Bible &nearr;</a>
+        </div>
+
+        <!-- Featured Quick Passages -->
+        <div class="featured-passages" id="featured-passages" aria-label="Quick famous passages"></div>
+
+        <!-- Interactive Chapter Reader Shell -->
+        <div class="bible-reader" id="bible-reader">
+          <div class="bible-controls">
+            <select class="filter-select" id="bible-book-select" aria-label="Choose Bible book"></select>
+            <select class="filter-select" id="bible-chapter-select" aria-label="Choose chapter"></select>
+            <select class="filter-select" id="bible-translation-select" aria-label="Choose Bible translation">
+              <option value="drc">Douay-Rheims Catholic (DRC — 73 Books)</option>
+              <option value="web">World English Bible (WEB — Modern)</option>
+            </select>
+            <div class="bible-btn-group">
+              <button class="icon-btn" id="bible-prev-ch" type="button" title="Previous chapter">&larr; Prev</button>
+              <button class="icon-btn" id="bible-next-ch" type="button" title="Next chapter">Next &rarr;</button>
+              <button class="icon-btn" id="bible-font-dec" type="button" title="Smaller text">A&minus;</button>
+              <button class="icon-btn" id="bible-font-inc" type="button" title="Larger text">A+</button>
+            </div>
+          </div>
+
+          <div class="bible-reader-header">
+            <div>
+              <p class="bible-meta" id="bible-meta">Old Testament &middot; Pentateuch</p>
+              <h3 class="bible-chapter-title" id="bible-chapter-title">Genesis 1</h3>
+              <p class="bible-summary" id="bible-summary"></p>
+            </div>
+            <div class="search-box bible-verse-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="bible-verse-filter" type="search" placeholder="Filter verses in chapter…" aria-label="Filter verses" />
+            </div>
+          </div>
+
+          <div class="bible-verses" id="bible-verses">
+            <p class="bible-loading">Loading Scripture…</p>
+          </div>
+          <p class="bible-tip">Tap any verse to copy it cleanly with its book &amp; chapter citation.</p>
+        </div>
+
+        <!-- Complete 73-Book Library Grid -->
+        <div class="bible-shelf-head">
+          <div class="era-tabs" id="bible-filter-tabs" role="tablist" aria-label="Bible sections" style="border-bottom:none;padding-bottom:0;">
+            <button class="era-chip active" type="button" data-bible-tab="all">All 73 Books</button>
+            <button class="era-chip" type="button" data-bible-tab="OT">Old Testament (46)</button>
+            <button class="era-chip" type="button" data-bible-tab="deut">Deuterocanonical (7)</button>
+            <button class="era-chip" type="button" data-bible-tab="NT">New Testament (27)</button>
+          </div>
+          <div class="search-box" style="max-width:280px;width:100%;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="bible-book-search" type="search" placeholder="Find book (e.g. Psalms, Sirach)…" aria-label="Search Bible books" />
+          </div>
+        </div>
+        <div class="bible-books-grid" id="bible-books-grid"></div>
+      </div>
+    </section>
+
+    <!-- Universal 10,000+ Live Saints & Miracles Explorer -->
+    <section class="section reveal" id="universal">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">Live Global Encyclopedia &middot; 10,000+ Entries</p>
+            <h2 class="section-title" data-i18n="universalTitle">Universal Saints &amp; Miracles Index</h2>
+            <p class="section-sub">
+              Search tens of thousands of Catholic saints, blesseds, martyrs, Marian apparitions, Eucharistic miracles, and shrines loaded live from Wikipedia &amp; Wikimedia Commons—automatically switching edition to match your chosen language!
+            </p>
+          </div>
+        </div>
+
+        <div class="filter-panel">
+          <form class="universal-search-row" id="universal-search-form" role="search">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="universal-search-input" type="search" placeholder="Search any saint, blessed, apparition, or miracle (e.g. Fátima, Lanciano, Pio)…" aria-label="Search 10,000+ global archive" />
+            </div>
+            <select class="filter-select" id="universal-mode" aria-label="Global search scope">
+              <option value="saints">Scope: Saints &amp; Blesseds</option>
+              <option value="miracles">Scope: Miracles &amp; Shrines</option>
+            </select>
+            <button class="btn-primary" type="submit">Search Index</button>
+          </form>
+
+          <div class="era-tabs" id="universal-cat-tabs" role="tablist" aria-label="Global archive categories" style="border-bottom:none;padding-bottom:0;"></div>
+        </div>
+
+        <div class="results-bar">
+          <span id="universal-status">Loading global archive…</span>
+        </div>
+
+        <div class="universal-grid" id="universal-grid"></div>
+        <div class="load-more-wrap" id="universal-more-wrap"></div>
+      </div>
+    </section>
+
     <!-- Feast Day Calendar -->
-    <section class="section section-alt" id="calendar">
+    <section class="section section-alt reveal" id="calendar">
       <div class="container">
         <div class="section-head">
           <div>
             <p class="section-eyebrow">Liturgical Year</p>
-            <h2 class="section-title">Feast Day Calendar</h2>
+            <h2 class="section-title" data-i18n="calendarTitle">Feast Day Calendar</h2>
             <p class="section-sub">
-              Browse saints by the calendar month in which the Catholic Church celebrates their feast day—starting with the current month.
+              Browse all 105+ curated saints by the calendar month of their feast day—starting with today’s month.
             </p>
           </div>
         </div>
@@ -192,7 +302,7 @@
     </section>
 
     <!-- Understanding Miracles Guide -->
-    <section class="section section-alt" id="guide">
+    <section class="section reveal" id="guide">
       <div class="container">
         <div class="guide-spread">
           <figure class="guide-photo" style="margin:0;">
@@ -200,7 +310,7 @@
           </figure>
           <div>
             <p class="section-eyebrow">Clarity &amp; Discernment</p>
-            <h2 class="section-title">How the Church Evaluates Stories &amp; Miracles</h2>
+            <h2 class="section-title" data-i18n="guideTitle">How the Church Evaluates Stories &amp; Miracles</h2>
             <p class="section-sub">
               Throughout this website, every miracle explicitly identifies its source category. The Catholic Church distinguishes carefully between <strong>Scripture</strong>, <strong>medically investigated canonization miracles</strong>, <strong>approved private apparitions</strong>, and cherished <strong>hagiographical traditions or folklore</strong>.
             </p>
@@ -238,17 +348,17 @@
     </section>
   </main>
 
-  <!-- Footer & Honest Scope + Real Sources -->
+  <!-- Footer & Honest Scope + Real Sources + Instagram -->
   <footer class="site-footer" id="sources">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-rose">
-          <img src="./assets/rose-window.jpg" alt="Gothic cathedral rose window medallion" loading="lazy" />
+          <img src="./assets/logo.jpg" alt="Sanctoralis engraved logo emblem" />
         </div>
         <div>
           <h3 class="footer-heading">About Scope &amp; Honesty</h3>
           <p class="footer-text">
-            <strong>Sanctoralis</strong> pairs 73 deeply curated flagship saints (with full stories, prayers, and 118 miracle explanations) with a live <strong>10,000+ Universal Index</strong> connected directly to Wikipedia &amp; Wikimedia Commons—ensuring both rich depth and complete global reach without slowing down your mobile browser.
+            <strong>Sanctoralis</strong> brings together <strong>105+ deeply curated saints</strong>, the <strong>entire 73-book Catholic Bible</strong> (Old &amp; New Testament including the Deuterocanonical books), a live <strong>10,000+ Universal Index</strong> connected directly to Wikipedia &amp; Wikimedia Commons, and support for <strong>100+ world languages</strong>.
           </p>
           <p class="footer-text">
             All portrait paintings, icons, and shrine photographs carry direct public attribution links on every page.
@@ -269,8 +379,8 @@
           <ul class="footer-sources">
             <li><a href="https://www.vatican.va/content/vatican/en.html" target="_blank" rel="noopener noreferrer">The Holy See (Vatican Official Archive) &nearr;</a></li>
             <li><a href="https://www.causesanti.va/en.html" target="_blank" rel="noopener noreferrer">Dicastery for the Causes of Saints &nearr;</a></li>
-            <li><a href="https://www.newadvent.org/cathen/" target="_blank" rel="noopener noreferrer">New Advent — Catholic Encyclopedia &nearr;</a></li>
             <li><a href="https://bible.usccb.org/bible" target="_blank" rel="noopener noreferrer">USCCB — Sacred Scripture (NABRE) &nearr;</a></li>
+            <li><a href="https://www.newadvent.org/cathen/" target="_blank" rel="noopener noreferrer">New Advent — Catholic Encyclopedia &nearr;</a></li>
             <li><a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons — Sacred Art &amp; Shrines &nearr;</a></li>
           </ul>
         </div>
@@ -278,10 +388,15 @@
 
       <div class="footer-bottom">
         <span>Sanctoralis &mdash; Created with &hearts; by <a href="https://www.instagram.com/_nynoah_/" target="_blank" rel="noopener noreferrer" style="color:#F2D289;font-weight:600;">@_NYNOAH_</a></span>
-        <span>Press <strong>/</strong> to search &middot; <strong>&larr; / &rarr;</strong> to browse inside reader</span>
+        <span>Press <strong>/</strong> to search &middot; <strong>&larr; / &rarr;</strong> inside reader</span>
       </div>
     </div>
   </footer>
+
+  <!-- Floating Back to Top Button -->
+  <button class="back-to-top" id="back-to-top" type="button" aria-label="Back to top" title="Back to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
 
   <!-- Saint Reader Modal -->
   <div class="modal-backdrop" id="saint-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
@@ -300,6 +415,29 @@
         </div>
       </div>
       <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- World Language Selector Modal (100+ Languages) -->
+  <div class="modal-backdrop" id="lang-modal" role="dialog" aria-modal="true" aria-labelledby="lang-modal-title" aria-hidden="true">
+    <div class="modal-sheet lang-sheet">
+      <div class="modal-toolbar">
+        <strong id="lang-modal-title" data-i18n="langTitle" style="font-family:var(--font-display);font-size:1.35rem;">Choose Language (World)</strong>
+        <button class="icon-btn" id="lang-close-btn" type="button" aria-label="Close language picker">&times;</button>
+      </div>
+      <div class="lang-modal-body">
+        <p class="section-sub" style="margin-top:0;" data-i18n="langSub">
+          Choose any language below to switch the interface, switch the live 10,000+ Wikipedia archive edition, or open a full-page translation of every curated story &amp; miracle.
+        </p>
+        <div class="lang-top-actions">
+          <div class="search-box" style="flex:1;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="lang-search-input" type="search" placeholder="Search 100+ languages (Malayalam, Tamil, Hindi, Spanish, Arabic…)" aria-label="Search world languages" />
+          </div>
+          <a class="btn-primary" id="google-translate-full-link" href="https://translate.google.com/translate?sl=en&tl=en&u=https%3A%2F%2Fmiraclesp.xyz%2F" target="_blank" rel="noopener noreferrer">Full Page Translate &nearr;</a>
+        </div>
+        <div class="lang-grid" id="lang-grid"></div>
+      </div>
     </div>
   </div>
 
