@@ -174,19 +174,86 @@ function initScrollExperience() {
   const revealEls = document.querySelectorAll('.reveal');
   if (reducedMotion || !('IntersectionObserver' in window)) {
     revealEls.forEach((node) => node.classList.add('in-view'));
-    return;
+  } else {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          if (entry.target.classList.contains('manifesto-section')) {
+            animateAllStatCounters();
+          }
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+
+    revealEls.forEach((node) => observer.observe(node));
   }
 
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in-view');
-        observer.unobserve(entry.target);
-      }
-    }
-  }, { threshold: 0.06, rootMargin: '0px 0px -40px 0px' });
+  initInteractiveMotion(reducedMotion);
+}
 
-  revealEls.forEach((node) => observer.observe(node));
+let statsAnimated = false;
+function animateCounter(node, target, duration = 1250) {
+  if (!node || !Number.isFinite(target) || target <= 0) return;
+  const start = performance.now();
+  function frame(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const current = Math.round(target * eased);
+    node.textContent = current.toLocaleString();
+    if (t < 1) {
+      window.requestAnimationFrame(frame);
+    } else {
+      node.textContent = target.toLocaleString();
+    }
+  }
+  window.requestAnimationFrame(frame);
+}
+
+function animateAllStatCounters() {
+  if (statsAnimated) return;
+  statsAnimated = true;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const saintsTarget = SAINTS.length;
+  const miraclesTarget = getTotalMiracles();
+  const catalogTarget = catalogState.loaded ? catalogState.entries.length : parseInt((el('stat-catalog')?.textContent || '0').replace(/,/g, ''), 10);
+  animateCounter(el('stat-saints'), saintsTarget, 1000);
+  animateCounter(el('stat-miracles'), miraclesTarget, 1150);
+  animateCounter(el('stat-catalog'), catalogTarget, 1500);
+}
+
+function initInteractiveMotion(reducedMotion) {
+  if (reducedMotion || window.matchMedia('(hover: none)').matches) return;
+
+  // Pointer-reactive subtle parallax on the 3D hero collage
+  const hero = document.querySelector('.hero');
+  const collage = el('hero-collage');
+  if (hero && collage) {
+    let raf = 0;
+    hero.addEventListener('pointermove', (e) => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        const rect = hero.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+        const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+        collage.style.transform = `translate3d(${(nx * 14).toFixed(1)}px, ${(ny * 10).toFixed(1)}px, 0) rotateY(${(nx * 4.5).toFixed(2)}deg) rotateX(${(-ny * 3.5).toFixed(2)}deg)`;
+        raf = 0;
+      });
+    }, { passive: true });
+    hero.addEventListener('pointerleave', () => {
+      collage.style.transform = '';
+    });
+  }
+
+  // Cursor-tracking radial spotlight glow on interactive cards
+  document.addEventListener('pointermove', (e) => {
+    const card = e.target.closest?.('.saint-card, .artwork-card, .cat-entry, .mtype-card, .cal-card, .uni-card, .feast-today-card');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  }, { passive: true });
 }
 
 // =====================================================================
@@ -1574,7 +1641,7 @@ function renderCatalog10k() {
   if (!grid || !status || !moreWrap) return;
 
   if (!catalogState.loaded) {
-    status.textContent = 'Loading stored 11,857 saints & miracles catalog…';
+    status.textContent = 'Loading stored 14,546 saints & miracles catalog…';
     return;
   }
 
@@ -1625,7 +1692,7 @@ function renderCatalog10k() {
 
 async function initCatalog10k() {
   try {
-    const resp = await fetch('./data/catalog-10k.json?v=20261225h');
+    const resp = await fetch('./data/catalog-10k.json?v=20261225i');
     if (!resp.ok) throw new Error('Catalog fetch failed');
     const data = await resp.json();
     catalogState.categories = data.categories || {};
