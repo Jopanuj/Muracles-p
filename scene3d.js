@@ -342,9 +342,10 @@ export function initWebGLScene() {
         vec3 gold = vec3(0.98, 0.80, 0.42);
         vec3 cyan = vec3(0.40, 0.76, 0.96);
         vec3 col = mix(gold, mix(ember, cyan, smoothstep(0.35, 0.65, uScroll)), 0.38);
+        float edgeMask = smoothstep(0.5, 0.16, d);
 
-        float alpha = (core * 0.46 + aura + rayV + rayH) * breathe * (1.0 - uTheme * 0.78);
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
+        float alpha = (core * 0.42 + aura + rayV + rayH) * edgeMask * breathe * (1.0 - uTheme * 0.78);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.64));
       }
     `
   });
@@ -519,10 +520,10 @@ export function initWebGLScene() {
 
       // Scroll-driven storytelling position & scale for the 3D Cross
       const wide = window.innerWidth >= 980;
-      const targetX = wide ? Math.cos(scrollNorm * Math.PI * 1.15) * 2.15 : 0.0;
-      const targetY = wide ? Math.sin(scrollNorm * Math.PI * 2.0) * 0.28 + 0.05 : 0.85 - scrollNorm * 1.15;
-      const targetZ = wide ? -0.35 - Math.sin(scrollNorm * Math.PI) * 2.1 : -2.1 - Math.sin(scrollNorm * Math.PI) * 1.4;
-      const scaleVal = (wide ? 1.02 : 0.72) * (1.0 - 0.14 * Math.sin(scrollNorm * Math.PI));
+      const targetX = wide ? Math.cos(scrollNorm * Math.PI * 1.15) * 0.55 - 0.12 : 0.0;
+      const targetY = wide ? Math.sin(scrollNorm * Math.PI * 2.0) * 0.25 - 0.05 : 0.82 - scrollNorm * 1.15;
+      const targetZ = wide ? -0.85 - Math.sin(scrollNorm * Math.PI) * 1.8 : -2.1 - Math.sin(scrollNorm * Math.PI) * 1.4;
+      const scaleVal = (wide ? 0.86 : 0.72) * (1.0 - 0.14 * Math.sin(scrollNorm * Math.PI));
 
       crossGroup.position.x += (targetX + (mouse.x - 0.5) * 0.4 - crossGroup.position.x) * 0.05;
       crossGroup.position.y += (targetY + (mouse.y - 0.5) * 0.3 + Math.sin(elapsed * 0.9) * 0.08 - crossGroup.position.y) * 0.05;
