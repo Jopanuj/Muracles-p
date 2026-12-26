@@ -7,7 +7,7 @@ import {
   MONTHS
 } from './data/index.js';
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
-import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js';
+import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226e';
 import { answerQuestion } from './assistant.js';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
