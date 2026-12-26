@@ -9,7 +9,7 @@ import {
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
 import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226f';
 import { answerQuestion } from './assistant.js';
-import { initWebGLScene } from './scene3d.js?v=20261226i';
+import { initWebGLScene } from './scene3d.js?v=20261226j';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';

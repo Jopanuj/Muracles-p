@@ -2,54 +2,14 @@
 // MIRACLESPROOF — Real-Time Three.js WebGL & Custom GLSL Shader Engine
 // Features:
 //   1. Volumetric obsidian nebula GLSL background with RGB edge aberration
-//   2. Scroll-reactive 3D sculpted holographic metallic Cross (extruded
-//      beveled Latin cross with custom Fresnel, iridescent chromatic
-//      dispersion, scanlines & cursor-reactive specular key light)
-//   3. Precision blueprint edge wireframe & soft volumetric core halo
-//   4. Interactive 3D particle constellation with live connecting lines
-//   5. Scroll-driven storytelling pose/color shifts & graceful fallback
+//   2. Real Saint Thomas Cross (Mar Thoma Sliba) 3D holographic metallic
+//      centerpiece with relief-driven specular sheen, depth extrusion
+//      layer, seamless volumetric cross-flare halo & upright scroll sway
+//   3. Interactive 3D particle constellation with live connecting lines
+//   4. Scroll-driven storytelling palette shifts & graceful CSS fallback
 // =====================================================================
 
 import * as THREE from './vendor/three.module.min.js';
-
-function createCrossGeometry() {
-  // Proportions for a refined, slightly flared classic Latin Cross
-  const shape = new THREE.Shape();
-  const s = 0.24; // half-thickness of vertical/horizontal arms
-  const topY = 1.95;
-  const botY = -2.25;
-  const armY = 0.62;
-  const armHalfW = 1.42;
-  const flare = 0.05; // gentle architectural flare at arm tips
-
-  shape.moveTo(-s - flare, botY);
-  shape.lineTo(s + flare, botY);
-  shape.lineTo(s, armY - s);
-  shape.lineTo(armHalfW, armY - s - flare);
-  shape.lineTo(armHalfW, armY + s + flare);
-  shape.lineTo(s, armY + s);
-  shape.lineTo(s + flare, topY);
-  shape.lineTo(-s - flare, topY);
-  shape.lineTo(-s, armY + s);
-  shape.lineTo(-armHalfW, armY + s + flare);
-  shape.lineTo(-armHalfW, armY - s - flare);
-  shape.lineTo(-s, armY - s);
-  shape.closePath();
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.34,
-    bevelEnabled: true,
-    bevelThickness: 0.11,
-    bevelSize: 0.075,
-    bevelSegments: 5,
-    curveSegments: 8
-  });
-
-  // Center depth around z = 0 and slightly shift vertically so optical center sits at origin
-  geo.translate(0, 0.12, -0.17);
-  geo.computeVertexNormals();
-  return geo;
-}
 
 export function initWebGLScene() {
   const canvas = document.getElementById('webgl-canvas');
@@ -167,16 +127,16 @@ export function initWebGLScene() {
         float cursorDist = length(p - m * 0.65);
         float cursorGlow = exp(-cursorDist * cursorDist * 2.8);
 
-        vec2 corePos = vec2(mix(0.32 * aspect, -0.22 * aspect, sin(uScroll * 3.14159)), 0.06);
+        vec2 corePos = vec2(mix(0.05 * aspect, -0.18 * aspect, sin(uScroll * 3.14159)), 0.04);
         float coreDist = length(p - corePos);
-        float coreGlow = exp(-coreDist * coreDist * 2.0);
+        float coreGlow = exp(-coreDist * coreDist * 2.1);
 
         vec3 base = vec3(0.022, 0.022, 0.032);
         vec3 col = base;
         col += accentA * cloud * 0.14;
         col += accentB * smoothstep(0.45, 0.95, n2) * 0.09;
-        col += accentA * coreGlow * 0.22;
-        col += mix(accentB, vec3(1.0), 0.2) * cursorGlow * 0.11;
+        col += accentA * coreGlow * 0.20;
+        col += mix(accentB, vec3(1.0), 0.2) * cursorGlow * 0.10;
 
         float vig = smoothstep(1.35, 0.25, length((uv - 0.5) * vec2(1.05, 1.15)));
         col *= (0.58 + 0.42 * vig);
@@ -209,102 +169,142 @@ export function initWebGLScene() {
   scene.add(bgMesh);
 
   // -------------------------------------------------------------------
-  // 2. 3D SCULPTED HOLOGRAPHIC METALLIC CROSS (No Orbit Rings)
+  // 2. SAINT THOMAS CROSS (MAR THOMA SLIBA) 3D HOLOGRAPHIC EMBLEM
   // -------------------------------------------------------------------
   const crossGroup = new THREE.Group();
   scene.add(crossGroup);
 
-  const crossGeo = createCrossGeometry();
+  const texLoader = new THREE.TextureLoader();
+  let crossReady = false;
+  const crossTex = texLoader.load('./assets/st-thomas-cross.png?v=20261226j', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    crossReady = true;
+    crossMat.uniforms.uReady.value = 1.0;
+    depthMat.uniforms.uReady.value = 1.0;
+  });
+
+  // Preserve exact aspect ratio of cropped st-thomas-cross.png (372 x 511)
+  const crossW = 3.85;
+  const crossH = crossW * (511 / 372);
+  const crossGeo = new THREE.PlaneGeometry(crossW, crossH, 1, 1);
+
   const crossMat = new THREE.ShaderMaterial({
     transparent: true,
+    depthWrite: false,
     uniforms: {
+      uTex: { value: crossTex },
+      uReady: { value: 0.0 },
       uTime: { value: 0 },
       uScroll: { value: 0 },
-      uVel: { value: 0 },
       uTheme: { value: themeMix },
       uMouse: { value: new THREE.Vector2(0.0, 0.0) }
     },
     vertexShader: /* glsl */ `
-      varying vec3 vNormal;
-      varying vec3 vViewPos;
-      varying vec3 vLocalPos;
-      uniform float uTime;
-      uniform float uScroll;
+      varying vec2 vUv;
       void main() {
-        vLocalPos = position;
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        vViewPos = -mvPosition.xyz;
-        vNormal = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * mvPosition;
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
       precision highp float;
-      varying vec3 vNormal;
-      varying vec3 vViewPos;
-      varying vec3 vLocalPos;
+      varying vec2 vUv;
+      uniform sampler2D uTex;
+      uniform float uReady;
       uniform float uTime;
       uniform float uScroll;
       uniform float uTheme;
       uniform vec2 uMouse;
 
       void main() {
-        vec3 N = normalize(vNormal);
-        vec3 V = normalize(vViewPos);
-        float fresnel = pow(1.0 - max(0.0, dot(N, V)), 2.15);
+        if (uReady < 0.5) discard;
+        vec4 tex = texture2D(uTex, vUv);
+        if (tex.a < 0.04) discard;
 
-        // Cursor-reactive directional key light + warm rim fill
-        vec3 L1 = normalize(vec3(uMouse.x * 2.6 + 0.9, uMouse.y * 2.2 + 1.0, 2.2));
-        vec3 L2 = normalize(vec3(-1.8, -0.8, 1.1));
-        vec3 H1 = normalize(L1 + V);
+        // Relief luminance gives genuine sculptural shading to the Cross
+        float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
 
-        float diff = max(0.0, dot(N, L1));
-        float spec = pow(max(0.0, dot(N, H1)), 32.0);
-        float fill = max(0.0, dot(N, L2));
+        // Sweeping diagonal metallic sheen reacting gently to time & cursor
+        float sheenAxis = vUv.x * 0.72 + vUv.y * 0.68 - uMouse.x * 0.25 - uMouse.y * 0.18;
+        float sweep = sin((sheenAxis * 4.2) - uTime * 0.85) * 0.5 + 0.5;
+        float glint = pow(sweep, 7.0);
 
-        // Luminous sacred gold / ember / titanium-cyan iridescent shimmer
-        vec3 ember = vec3(1.0, 0.34, 0.19);
-        vec3 gold = vec3(0.98, 0.82, 0.44);
-        vec3 cyan = vec3(0.42, 0.78, 0.98);
-        vec3 tintA = mix(ember, cyan, smoothstep(0.35, 0.65, uScroll) * (1.0 - smoothstep(0.75, 0.96, uScroll)));
+        // Sacred metallic ivory -> warm antique gold -> ember/cyan edge accent
+        vec3 darkShade = vec3(0.28, 0.21, 0.17);
+        vec3 ivory = vec3(0.99, 0.96, 0.90);
+        vec3 gold = vec3(0.96, 0.79, 0.44);
+        vec3 ember = vec3(1.0, 0.36, 0.20);
+        vec3 cyan = vec3(0.42, 0.78, 0.96);
+        vec3 scrollTint = mix(ember, cyan, smoothstep(0.32, 0.64, uScroll) * (1.0 - smoothstep(0.75, 0.96, uScroll)));
 
-        // Radiating light wave traveling outward from the cross intersection (0, 0.74, 0)
-        float distFromHeart = length(vLocalPos.xy - vec2(0.0, 0.74));
-        float heartGlow = exp(-distFromHeart * distFromHeart * 1.45);
-        float pulseWave = 0.5 + 0.5 * sin(distFromHeart * 4.6 - uTime * 2.2);
+        // Subtle holographic scanlines
+        float scan = 0.95 + 0.05 * sin(vUv.y * 170.0 - uTime * 2.2);
 
-        vec3 baseMetal = vec3(0.11, 0.085, 0.072);
-        vec3 col = baseMetal * (0.62 + diff * 0.92);
-        col += mix(gold, tintA, 0.45 + 0.45 * sin(vLocalPos.y * 1.4 + uTime * 0.6)) * fresnel * 1.45;
-        col += vec3(1.0, 0.95, 0.84) * spec * 1.3;
-        col += gold * fill * 0.35;
-        col += mix(gold, vec3(1.0, 0.9, 0.68), 0.35) * heartGlow * (0.48 + 0.24 * pulseWave);
+        // Highlight dove & cross heart softly
+        float heartDist = length(vUv - vec2(0.5, 0.58));
+        float heartPulse = exp(-heartDist * heartDist * 7.5) * (0.16 + 0.08 * sin(uTime * 1.8));
 
-        // Subtle futuristic holographic scanlines
-        float scan = 0.94 + 0.06 * sin(vLocalPos.y * 38.0 - uTime * 2.4);
-        col *= scan;
+        vec3 darkModeCol = mix(darkShade, ivory, smoothstep(0.18, 0.95, lum));
+        darkModeCol = mix(darkModeCol, gold, 0.28 + glint * 0.42);
+        darkModeCol += scrollTint * (1.0 - lum) * 0.18;
+        darkModeCol += vec3(1.0, 0.92, 0.72) * (glint * 0.38 + heartPulse);
+        darkModeCol *= scan;
 
-        float alpha = mix(0.84 + fresnel * 0.15, 0.42 + fresnel * 0.25, uTheme);
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.98));
+        // Warm antique bronze watermark tint in Light (parchment) mode
+        vec3 lightModeCol = mix(vec3(0.36, 0.24, 0.16), vec3(0.68, 0.50, 0.28), lum);
+
+        vec3 finalCol = mix(darkModeCol, lightModeCol, uTheme);
+        float alpha = tex.a * mix(0.62, 0.22, uTheme);
+        gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.85));
       }
     `
   });
   const crossMesh = new THREE.Mesh(crossGeo, crossMat);
+  crossMesh.position.z = 0.08;
   crossGroup.add(crossMesh);
 
-  // Inner bright sacred gold edge-outline around the Cross bevels
-  const edgesGeo = new THREE.EdgesGeometry(crossGeo, 26);
-  const edgesMat = new THREE.LineBasicMaterial({
-    color: 0xf4d58d,
+  // Stacked dark-gold back relief layers create real 3D carved thickness on tilt
+  const depthMat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.48,
-    blending: THREE.AdditiveBlending
+    depthWrite: false,
+    uniforms: {
+      uTex: { value: crossTex },
+      uReady: { value: 0.0 },
+      uTheme: { value: themeMix }
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying vec2 vUv;
+      uniform sampler2D uTex;
+      uniform float uReady;
+      uniform float uTheme;
+      void main() {
+        if (uReady < 0.5) discard;
+        float a = texture2D(uTex, vUv).a;
+        if (a < 0.06) discard;
+        vec3 col = mix(vec3(0.55, 0.28, 0.14), vec3(0.45, 0.32, 0.20), uTheme);
+        gl_FragColor = vec4(col, a * mix(0.34, 0.10, uTheme));
+      }
+    `
   });
-  const edgesMesh = new THREE.LineSegments(edgesGeo, edgesMat);
-  crossGroup.add(edgesMesh);
+  for (let i = 1; i <= 3; i++) {
+    const layer = new THREE.Mesh(crossGeo, depthMat);
+    layer.position.z = 0.08 - i * 0.065;
+    layer.scale.setScalar(1.0 + i * 0.004);
+    crossGroup.add(layer);
+  }
 
-  // Soft volumetric halo plane positioned behind the crossbeam intersection
-  const haloGeo = new THREE.PlaneGeometry(6.8, 6.8);
+  // Seamless radial volumetric halo (smooth radial edgeMask eliminates any seam!)
+  const haloGeo = new THREE.PlaneGeometry(7.6, 7.6);
   const haloMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -330,40 +330,30 @@ export function initWebGLScene() {
       void main() {
         vec2 p = vUv - 0.5;
         float d = length(p);
-        float core = exp(-d * d * 12.0);
-        float aura = exp(-d * d * 4.5) * 0.42;
+        float core = exp(-d * d * 13.0);
+        float aura = exp(-d * d * 5.2) * 0.38;
 
-        // Soft horizontal & vertical sacred light rays (cross flare)
-        float rayV = exp(-abs(p.x) * 32.0) * exp(-abs(p.y) * 4.2) * 0.32;
-        float rayH = exp(-abs(p.y) * 32.0) * exp(-abs(p.x) * 4.2) * 0.28;
-        float breathe = 0.92 + 0.08 * sin(uTime * 1.4);
+        // Soft vertical & horizontal sacred light flare behind the Cross intersection
+        float rayV = exp(-abs(p.x) * 34.0) * exp(-abs(p.y) * 5.2) * 0.22;
+        float rayH = exp(-abs(p.y) * 34.0) * exp(-abs(p.x) * 5.2) * 0.20;
+        float breathe = 0.92 + 0.08 * sin(uTime * 1.35);
 
-        vec3 ember = vec3(1.0, 0.36, 0.2);
+        // Smooth circular fade to exact 0.0 well inside the plane border
+        float edgeMask = smoothstep(0.48, 0.14, d);
+
+        vec3 ember = vec3(1.0, 0.36, 0.20);
         vec3 gold = vec3(0.98, 0.80, 0.42);
         vec3 cyan = vec3(0.40, 0.76, 0.96);
-        vec3 col = mix(gold, mix(ember, cyan, smoothstep(0.35, 0.65, uScroll)), 0.38);
-        float edgeMask = smoothstep(0.5, 0.16, d);
+        vec3 col = mix(gold, mix(ember, cyan, smoothstep(0.35, 0.65, uScroll)), 0.36);
 
-        float alpha = (core * 0.42 + aura + rayV + rayH) * edgeMask * breathe * (1.0 - uTheme * 0.78);
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.64));
+        float alpha = (core * 0.44 + aura + rayV + rayH) * edgeMask * breathe * (1.0 - uTheme * 0.82);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
       }
     `
   });
   const haloMesh = new THREE.Mesh(haloGeo, haloMat);
-  haloMesh.position.set(0, 0.74, -0.35);
+  haloMesh.position.set(0, 0.28, -0.35);
   crossGroup.add(haloMesh);
-
-  // Subtle glowing sacred core node at the heart of the Cross
-  const heartGemGeo = new THREE.OctahedronGeometry(0.16, 1);
-  const heartGemMat = new THREE.MeshBasicMaterial({
-    color: 0xffe6a6,
-    transparent: true,
-    opacity: 0.9,
-    blending: THREE.AdditiveBlending
-  });
-  const heartGem = new THREE.Mesh(heartGemGeo, heartGemMat);
-  heartGem.position.set(0, 0.74, 0.28);
-  crossGroup.add(heartGem);
 
   // -------------------------------------------------------------------
   // 3. INTERACTIVE 3D PARTICLE CONSTELLATION + LIVE CONNECTING LINES
@@ -440,7 +430,7 @@ export function initWebGLScene() {
   const lineMat = new THREE.LineBasicMaterial({
     color: 0xe4bd68,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.13,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
@@ -490,7 +480,6 @@ export function initWebGLScene() {
   // 5. ANIMATION LOOP (Scroll-Driven Storytelling & 60 FPS Smoothness)
   // -------------------------------------------------------------------
   const clock = new THREE.Clock();
-  const _edgeCol = new THREE.Color();
 
   function renderFrame() {
     if (!paused) {
@@ -510,50 +499,35 @@ export function initWebGLScene() {
 
       crossMat.uniforms.uTime.value = elapsed;
       crossMat.uniforms.uScroll.value = scrollNorm;
-      crossMat.uniforms.uVel.value = scrollVel;
       crossMat.uniforms.uTheme.value = themeMix;
       crossMat.uniforms.uMouse.value.set((mouse.x - 0.5) * 2.0, (mouse.y - 0.5) * 2.0);
+      depthMat.uniforms.uTheme.value = themeMix;
       haloMat.uniforms.uTime.value = elapsed;
       haloMat.uniforms.uScroll.value = scrollNorm;
       haloMat.uniforms.uTheme.value = themeMix;
       starMat.uniforms.uTheme.value = themeMix;
 
-      // Scroll-driven storytelling position & scale for the 3D Cross
+      // Center Saint Thomas Cross majestically in hero gap on desktop & dead center on mobile
       const wide = window.innerWidth >= 980;
-      const targetX = wide ? Math.cos(scrollNorm * Math.PI * 1.15) * 0.55 - 0.12 : 0.0;
-      const targetY = wide ? Math.sin(scrollNorm * Math.PI * 2.0) * 0.25 - 0.05 : 0.82 - scrollNorm * 1.15;
-      const targetZ = wide ? -0.85 - Math.sin(scrollNorm * Math.PI) * 1.8 : -2.1 - Math.sin(scrollNorm * Math.PI) * 1.4;
-      const scaleVal = (wide ? 0.86 : 0.72) * (1.0 - 0.14 * Math.sin(scrollNorm * Math.PI));
+      const targetX = wide ? Math.sin(scrollNorm * Math.PI * 1.5) * 0.55 - 0.12 : 0.0;
+      const targetY = wide ? Math.sin(scrollNorm * Math.PI * 2.0) * 0.22 - 0.05 : 0.42 - scrollNorm * 0.55;
+      const targetZ = wide ? -0.95 - Math.sin(scrollNorm * Math.PI) * 1.4 : -2.1 - Math.sin(scrollNorm * Math.PI) * 1.1;
+      const scaleVal = (wide ? 0.96 : 0.80) * (1.0 - 0.10 * Math.sin(scrollNorm * Math.PI));
 
-      crossGroup.position.x += (targetX + (mouse.x - 0.5) * 0.4 - crossGroup.position.x) * 0.05;
-      crossGroup.position.y += (targetY + (mouse.y - 0.5) * 0.3 + Math.sin(elapsed * 0.9) * 0.08 - crossGroup.position.y) * 0.05;
+      crossGroup.position.x += (targetX + (mouse.x - 0.5) * 0.35 - crossGroup.position.x) * 0.05;
+      crossGroup.position.y += (targetY + (mouse.y - 0.5) * 0.28 + Math.sin(elapsed * 0.85) * 0.07 - crossGroup.position.y) * 0.05;
       crossGroup.position.z += (targetZ - crossGroup.position.z) * 0.05;
       crossGroup.scale.setScalar(scaleVal);
 
-      // Graceful upright reverent sway & subtle pointer tilt (keeps Cross unmistakably upright!)
-      const swayY = Math.sin(elapsed * 0.34) * 0.28 + (mouse.x - 0.5) * 0.52 + Math.sin(scrollNorm * Math.PI * 2.0) * 0.32;
-      const swayX = Math.sin(elapsed * 0.26) * 0.07 - (mouse.y - 0.5) * 0.22;
-      const swayZ = Math.sin(elapsed * 0.22) * 0.035;
+      // Gentle reverent 3D tilt showing off stacked relief thickness
+      const swayY = Math.sin(elapsed * 0.36) * 0.18 + (mouse.x - 0.5) * 0.34;
+      const swayX = Math.sin(elapsed * 0.28) * 0.05 - (mouse.y - 0.5) * 0.16;
+      const swayZ = Math.sin(elapsed * 0.22) * 0.02;
       crossGroup.rotation.y += (swayY - crossGroup.rotation.y) * 0.06;
       crossGroup.rotation.x += (swayX - crossGroup.rotation.x) * 0.06;
       crossGroup.rotation.z += (swayZ - crossGroup.rotation.z) * 0.06;
 
-      // Gently spin the tiny golden heart gem at the intersection
-      heartGem.rotation.y = elapsed * 0.9;
-      heartGem.rotation.x = elapsed * 0.6;
-      const gemScale = 0.92 + 0.16 * Math.sin(elapsed * 2.2);
-      heartGem.scale.setScalar(gemScale);
-
-      // Shift blueprint edge highlight gently between gold and cyan across scroll chapters
-      _edgeCol.setHSL(
-        0.11 + 0.42 * Math.max(0, Math.sin(scrollNorm * Math.PI) * 0.45),
-        0.82,
-        0.72
-      );
-      edgesMat.color.lerp(_edgeCol, 0.05);
-      edgesMat.opacity = (0.42 + scrollVel * 0.14) * (1.0 - themeMix * 0.65);
-      heartGemMat.opacity = 0.86 * (1.0 - themeMix * 0.68);
-      lineMat.opacity = 0.15 * (1.0 - themeMix * 0.72);
+      lineMat.opacity = 0.13 * (1.0 - themeMix * 0.72);
 
       // Move 3D constellation particles
       const posAttr = starGeo.getAttribute('position');
@@ -600,7 +574,7 @@ export function initWebGLScene() {
       renderer.render(scene, camera);
     }
 
-    if (!reducedMotion) {
+    if (!reducedMotion || !crossReady) {
       window.requestAnimationFrame(renderFrame);
     }
   }
