@@ -1761,9 +1761,42 @@ async function initCatalog10k() {
   });
 }
 
+async function loadExtendedSaints() {
+  try {
+    const resp = await fetch('./data/extended-saints.json?v=20261226b');
+    if (!resp.ok) return;
+    const extras = await resp.json();
+    if (!Array.isArray(extras) || extras.length === 0) return;
+
+    const existingIds = new Set(SAINTS.map((s) => s.id));
+    let added = 0;
+    for (const s of extras) {
+      if (!s || !s.id || existingIds.has(s.id)) continue;
+      existingIds.add(s.id);
+      SAINTS.push(s);
+      added++;
+    }
+    if (added === 0) return;
+
+    const saintsStr = SAINTS.length.toLocaleString();
+    const miraclesStr = getTotalMiracles().toLocaleString();
+    if (el('stat-saints')) el('stat-saints').textContent = saintsStr;
+    if (el('stat-miracles')) el('stat-miracles').textContent = miraclesStr;
+    const sub = document.querySelector('.ai-drawer-sub');
+    if (sub) sub.textContent = `${saintsStr} Saints · 73-Book Bible · ${catalogState.loaded ? catalogState.entries.length.toLocaleString() : '15,103'} Index`;
+
+    populateFilterControls();
+    renderDirectory();
+    renderMiracleTypes();
+    renderCalendar();
+  } catch {
+    // Graceful fallback: keep the 105 core hand-curated saints active
+  }
+}
+
 function init() {
-  el('stat-saints').textContent = String(SAINTS.length);
-  el('stat-miracles').textContent = String(getTotalMiracles());
+  el('stat-saints').textContent = SAINTS.length.toLocaleString();
+  el('stat-miracles').textContent = getTotalMiracles().toLocaleString();
 
   renderTodaySpotlight();
   renderSpotlightGallery();
@@ -1781,6 +1814,7 @@ function init() {
   }
   bindEvents();
   initScrollExperience();
+  void loadExtendedSaints();
   void initCatalog10k();
 
   void loadBibleChapter(43, 1, false); // Start calmly at Gospel of John 1
