@@ -152,6 +152,10 @@ function initScrollExperience() {
     if (topBtn) {
       topBtn.classList.toggle('visible', y > 520);
     }
+    const hudChapter = el('hud-chapter');
+    if (hudChapter) {
+      hudChapter.classList.toggle('visible', y > 160);
+    }
     if (heroBg && !reducedMotion && y < 900) {
       heroBg.style.transform = `translate3d(0, ${y * 0.16}px, 0) scale(1.04)`;
     }

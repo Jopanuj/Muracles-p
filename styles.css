@@ -4407,6 +4407,13 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
   color: rgba(245, 243, 239, 0.85);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.28s var(--ease), transform 0.28s var(--ease);
+}
+.hud-chapter.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 .hud-dot {
   width: 6px;
@@ -4426,9 +4433,12 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
 
 /* Spatial Hero & Subtle Chromatic Aberration Edge Offset */
 .hero {
-  min-height: clamp(620px, 88vh, 860px);
-  padding: clamp(92px, 11vh, 118px) 0 clamp(54px, 7vh, 76px);
+  min-height: clamp(620px, 94svh, 800px);
+  padding: clamp(82px, 10vh, 100px) 0 clamp(44px, 5.5vh, 58px);
   border-bottom: none;
+}
+.hero .scroll-cue {
+  bottom: 12px;
 }
 .hero-telemetry {
   display: inline-flex;
@@ -4448,7 +4458,7 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
   color: rgba(245, 243, 239, 0.86);
 }
 .hero-title.chromatic-title {
-  font-size: clamp(3.05rem, 6.7vw, 5.65rem);
+  font-size: clamp(2.85rem, 5.8vw, 5.05rem);
   line-height: 0.94;
   letter-spacing: -0.048em;
   text-shadow:
@@ -4462,6 +4472,9 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
     -2.2px 0 rgba(255, 84, 54, 0.52),
     2.2px 0 rgba(88, 198, 255, 0.42),
     0 22px 52px rgba(0, 0, 0, 0.55);
+}
+.hero-lead {
+  font-size: clamp(0.95rem, 1.12vw, 1.05rem);
 }
 .hero-link-pill span {
   font-family: var(--font-mono);
@@ -4484,7 +4497,7 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
   position: relative !important;
   inset: auto !important;
   width: 100% !important;
-  height: 205px !important;
+  height: 200px !important;
   margin: 0 !important;
   padding: 6px !important;
   border-radius: 16px !important;
@@ -4499,8 +4512,8 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.32s ease !important;
   animation: collageSnapIn 0.55s var(--ease) both !important;
 }
-.hero-bento-deck .collage-card:nth-child(2) { animation-delay: 0.08s !important; margin-top: 18px !important; }
-.hero-bento-deck .collage-card:nth-child(3) { animation-delay: 0.14s !important; margin-top: -18px !important; }
+.hero-bento-deck .collage-card:nth-child(2) { animation-delay: 0.08s !important; margin-top: 16px !important; }
+.hero-bento-deck .collage-card:nth-child(3) { animation-delay: 0.14s !important; margin-top: -16px !important; }
 .hero-bento-deck .collage-card:nth-child(4) { animation-delay: 0.2s !important; }
 .hero-bento-deck .collage-card:hover {
   border-color: rgba(255, 84, 54, 0.62) !important;
@@ -4603,6 +4616,9 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+[data-theme="dark"] .bento-manifesto .muted-phrase {
+  color: rgba(222, 228, 240, 0.78);
 }
 .bento-feast {
   grid-column: span 1;
@@ -4745,8 +4761,33 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
     padding-inline: 8px;
   }
   .site-header .header-inner {
+    width: 100%;
+    max-width: 100%;
     min-height: 54px;
-    padding: 0 12px;
+    padding: 0 10px;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .site-header .brand {
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 8px;
+  }
+  .site-header .brand-logo-wrap {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+  .site-header .brand-name {
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .site-header .header-actions {
+    gap: 5px;
+    flex-shrink: 0;
   }
   .hero {
     padding: 82px 0 38px;
@@ -4774,6 +4815,31 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
   }
   .bento-tile { padding: 20px; }
   .bento-stat { min-height: 122px; padding: 16px; }
+}
+
+@media (max-width: 560px) {
+  .site-header .header-search-btn {
+    display: none;
+  }
+  .site-header .lang-btn {
+    padding: 0 9px;
+    height: 34px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+  .site-header .icon-btn {
+    min-width: 34px;
+    height: 34px;
+  }
+  .hero-telemetry {
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    padding: 5px 10px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
