@@ -2,14 +2,54 @@
 // MIRACLESPROOF — Real-Time Three.js WebGL & Custom GLSL Shader Engine
 // Features:
 //   1. Volumetric obsidian nebula GLSL background with RGB edge aberration
-//   2. Scroll-morphing 3D holographic metallic relic core (custom Fresnel +
-//      iridescent chromatic dispersion + cursor-reactive specular shader)
-//   3. Dual counter-rotating sacred gyroscope rings
+//   2. Scroll-reactive 3D sculpted holographic metallic Cross (extruded
+//      beveled Latin cross with custom Fresnel, iridescent chromatic
+//      dispersion, scanlines & cursor-reactive specular key light)
+//   3. Precision blueprint edge wireframe & soft volumetric core halo
 //   4. Interactive 3D particle constellation with live connecting lines
-//   5. Scroll-driven storytelling color/pose morphing & graceful fallback
+//   5. Scroll-driven storytelling pose/color shifts & graceful fallback
 // =====================================================================
 
 import * as THREE from './vendor/three.module.min.js';
+
+function createCrossGeometry() {
+  // Proportions for a refined, slightly flared classic Latin Cross
+  const shape = new THREE.Shape();
+  const s = 0.24; // half-thickness of vertical/horizontal arms
+  const topY = 1.95;
+  const botY = -2.25;
+  const armY = 0.62;
+  const armHalfW = 1.42;
+  const flare = 0.05; // gentle architectural flare at arm tips
+
+  shape.moveTo(-s - flare, botY);
+  shape.lineTo(s + flare, botY);
+  shape.lineTo(s, armY - s);
+  shape.lineTo(armHalfW, armY - s - flare);
+  shape.lineTo(armHalfW, armY + s + flare);
+  shape.lineTo(s, armY + s);
+  shape.lineTo(s + flare, topY);
+  shape.lineTo(-s - flare, topY);
+  shape.lineTo(-s, armY + s);
+  shape.lineTo(-armHalfW, armY + s + flare);
+  shape.lineTo(-armHalfW, armY - s - flare);
+  shape.lineTo(-s, armY - s);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.34,
+    bevelEnabled: true,
+    bevelThickness: 0.11,
+    bevelSize: 0.075,
+    bevelSegments: 5,
+    curveSegments: 8
+  });
+
+  // Center depth around z = 0 and slightly shift vertically so optical center sits at origin
+  geo.translate(0, 0.12, -0.17);
+  geo.computeVertexNormals();
+  return geo;
+}
 
 export function initWebGLScene() {
   const canvas = document.getElementById('webgl-canvas');
@@ -38,7 +78,7 @@ export function initWebGLScene() {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(44, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
-  camera.position.set(0, 0, 7.6);
+  camera.position.set(0, 0, 8.2);
 
   // Shared reactive state (smoothly lerped inside rAF)
   const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
@@ -118,21 +158,18 @@ export function initWebGLScene() {
         float n2 = fbm(p * 2.4 - vec2(t * 0.7, uScroll * 0.9 - n1 * 0.6));
         float cloud = smoothstep(0.22, 0.88, n1 * 0.65 + n2 * 0.45);
 
-        // Scroll-driven palette storytelling (no cliché purple!)
         vec3 ember = vec3(1.0, 0.30, 0.17);
         vec3 gold = vec3(0.92, 0.74, 0.38);
         vec3 titanium = vec3(0.32, 0.58, 0.78);
         vec3 accentA = mix(ember, titanium, smoothstep(0.32, 0.62, uScroll) * (1.0 - smoothstep(0.76, 0.95, uScroll)));
         vec3 accentB = mix(gold, vec3(0.98, 0.58, 0.32), smoothstep(0.55, 0.95, uScroll));
 
-        // Cursor-reactive volumetric glow
         float cursorDist = length(p - m * 0.65);
         float cursorGlow = exp(-cursorDist * cursorDist * 2.8);
 
-        // Hero-right volumetric core light shaft
-        vec2 corePos = vec2(mix(0.34 * aspect, -0.25 * aspect, sin(uScroll * 3.14159)), 0.04);
+        vec2 corePos = vec2(mix(0.32 * aspect, -0.22 * aspect, sin(uScroll * 3.14159)), 0.06);
         float coreDist = length(p - corePos);
-        float coreGlow = exp(-coreDist * coreDist * 1.9);
+        float coreGlow = exp(-coreDist * coreDist * 2.0);
 
         vec3 base = vec3(0.022, 0.022, 0.032);
         vec3 col = base;
@@ -141,14 +178,12 @@ export function initWebGLScene() {
         col += accentA * coreGlow * 0.22;
         col += mix(accentB, vec3(1.0), 0.2) * cursorGlow * 0.11;
 
-        // Subtle volumetric radial vignette
         float vig = smoothstep(1.35, 0.25, length((uv - 0.5) * vec2(1.05, 1.15)));
         col *= (0.58 + 0.42 * vig);
         return col;
       }
 
       void main() {
-        // Subtle RGB chromatic aberration along outer edges + scroll velocity
         vec2 edge = vUv - 0.5;
         float dist = length(edge);
         float ab = (0.0018 + min(uVel, 1.0) * 0.0038) * dist;
@@ -158,11 +193,9 @@ export function initWebGLScene() {
         vec3 cB = sampleField(vUv - edge * ab, -0.018);
         vec3 darkCol = vec3(cR.r, cG.g, cB.b);
 
-        // Subtle anti-banding film grain
         float grain = (hash(vUv * uResolution + fract(uTime) * 60.0) - 0.5) * 0.018;
         darkCol += grain;
 
-        // Soft warm parchment light mode blend when toggled
         vec3 lightCol = mix(vec3(0.97, 0.95, 0.92), vec3(0.93, 0.89, 0.82), vUv.y);
         vec3 finalCol = mix(darkCol, lightCol, uTheme * 0.94);
 
@@ -176,13 +209,13 @@ export function initWebGLScene() {
   scene.add(bgMesh);
 
   // -------------------------------------------------------------------
-  // 2. SCROLL-MORPHING 3D HOLOGRAPHIC METALLIC RELIC CORE
+  // 2. 3D SCULPTED HOLOGRAPHIC METALLIC CROSS (No Orbit Rings)
   // -------------------------------------------------------------------
-  const relicGroup = new THREE.Group();
-  scene.add(relicGroup);
+  const crossGroup = new THREE.Group();
+  scene.add(crossGroup);
 
-  const coreGeo = new THREE.IcosahedronGeometry(1.42, isMobile ? 38 : 64);
-  const coreMat = new THREE.ShaderMaterial({
+  const crossGeo = createCrossGeometry();
+  const crossMat = new THREE.ShaderMaterial({
     transparent: true,
     uniforms: {
       uTime: { value: 0 },
@@ -195,26 +228,11 @@ export function initWebGLScene() {
       varying vec3 vNormal;
       varying vec3 vViewPos;
       varying vec3 vLocalPos;
-      varying float vDisp;
       uniform float uTime;
       uniform float uScroll;
-
-      float wave(vec3 p, float freq, float t) {
-        return sin(p.x * freq + t) * cos(p.y * freq * 1.15 - t * 0.8) * sin(p.z * freq * 0.9 + t * 0.65);
-      }
-
       void main() {
         vLocalPos = position;
-        // Morph smoothly across scroll chapters: calm orb -> faceted sacred crystal -> harmonic ripple
-        float freq = mix(2.2, 5.4, 0.5 + 0.5 * sin(uScroll * 6.28318));
-        float amp = mix(0.09, 0.24, sin(uScroll * 3.14159));
-        float w1 = wave(position, freq, uTime * 0.95);
-        float w2 = wave(position + 1.7, freq * 1.9, -uTime * 1.25) * 0.35;
-        float disp = (w1 + w2) * amp;
-        vDisp = disp;
-
-        vec3 newPos = position + normal * disp;
-        vec4 mvPosition = modelViewMatrix * vec4(newPos, 1.0);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         vViewPos = -mvPosition.xyz;
         vNormal = normalize(normalMatrix * normal);
         gl_Position = projectionMatrix * mvPosition;
@@ -225,7 +243,6 @@ export function initWebGLScene() {
       varying vec3 vNormal;
       varying vec3 vViewPos;
       varying vec3 vLocalPos;
-      varying float vDisp;
       uniform float uTime;
       uniform float uScroll;
       uniform float uTheme;
@@ -234,87 +251,118 @@ export function initWebGLScene() {
       void main() {
         vec3 N = normalize(vNormal);
         vec3 V = normalize(vViewPos);
-        float fresnel = pow(1.0 - max(0.0, dot(N, V)), 2.8);
+        float fresnel = pow(1.0 - max(0.0, dot(N, V)), 2.15);
 
-        // Cursor-reactive directional key light + cool rim fill
-        vec3 L1 = normalize(vec3(uMouse.x * 2.4 + 0.8, uMouse.y * 2.0 + 0.9, 1.8));
-        vec3 L2 = normalize(vec3(-1.6, -1.0, 0.9));
+        // Cursor-reactive directional key light + warm rim fill
+        vec3 L1 = normalize(vec3(uMouse.x * 2.6 + 0.9, uMouse.y * 2.2 + 1.0, 2.2));
+        vec3 L2 = normalize(vec3(-1.8, -0.8, 1.1));
         vec3 H1 = normalize(L1 + V);
 
         float diff = max(0.0, dot(N, L1));
-        float spec = pow(max(0.0, dot(N, H1)), 38.0);
+        float spec = pow(max(0.0, dot(N, H1)), 32.0);
         float fill = max(0.0, dot(N, L2));
 
-        // Subtle holographic iridescent chromatic edge dispersion
-        vec3 ember = vec3(1.0, 0.34, 0.2);
-        vec3 gold = vec3(0.95, 0.78, 0.42);
-        vec3 cyan = vec3(0.38, 0.76, 0.96);
-        float irid = 0.5 + 0.5 * sin(vLocalPos.y * 3.0 + vLocalPos.x * 2.0 + uTime * 0.7 + uScroll * 4.5);
-
+        // Luminous sacred gold / ember / titanium-cyan iridescent shimmer
+        vec3 ember = vec3(1.0, 0.34, 0.19);
+        vec3 gold = vec3(0.98, 0.82, 0.44);
+        vec3 cyan = vec3(0.42, 0.78, 0.98);
         vec3 tintA = mix(ember, cyan, smoothstep(0.35, 0.65, uScroll) * (1.0 - smoothstep(0.75, 0.96, uScroll)));
-        vec3 rimCol = mix(tintA, gold, irid);
-        vec3 darkGlass = vec3(0.045, 0.045, 0.062);
 
-        // Subtle horizontal holographic scanlines
-        float scan = 0.92 + 0.08 * sin(vLocalPos.y * 42.0 - uTime * 2.8);
+        // Radiating light wave traveling outward from the cross intersection (0, 0.74, 0)
+        float distFromHeart = length(vLocalPos.xy - vec2(0.0, 0.74));
+        float heartGlow = exp(-distFromHeart * distFromHeart * 1.45);
+        float pulseWave = 0.5 + 0.5 * sin(distFromHeart * 4.6 - uTime * 2.2);
 
-        vec3 col = darkGlass * (0.65 + diff * 0.75);
-        col += rimCol * fresnel * 1.35;
-        col += vec3(1.0, 0.92, 0.82) * spec * 1.15;
-        col += gold * fill * 0.24;
-        col += tintA * max(0.0, vDisp * 2.2) * 0.32;
+        vec3 baseMetal = vec3(0.11, 0.085, 0.072);
+        vec3 col = baseMetal * (0.62 + diff * 0.92);
+        col += mix(gold, tintA, 0.45 + 0.45 * sin(vLocalPos.y * 1.4 + uTime * 0.6)) * fresnel * 1.45;
+        col += vec3(1.0, 0.95, 0.84) * spec * 1.3;
+        col += gold * fill * 0.35;
+        col += mix(gold, vec3(1.0, 0.9, 0.68), 0.35) * heartGlow * (0.48 + 0.24 * pulseWave);
+
+        // Subtle futuristic holographic scanlines
+        float scan = 0.94 + 0.06 * sin(vLocalPos.y * 38.0 - uTime * 2.4);
         col *= scan;
 
-        // Chromatic metallic sheen boost on edges
-        float alpha = mix(0.68 + fresnel * 0.3, 0.28 + fresnel * 0.22, uTheme);
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
+        float alpha = mix(0.84 + fresnel * 0.15, 0.42 + fresnel * 0.25, uTheme);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.98));
       }
     `
   });
-  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-  relicGroup.add(coreMesh);
+  const crossMesh = new THREE.Mesh(crossGeo, crossMat);
+  crossGroup.add(crossMesh);
 
-  // Subtle holographic wireframe geodesic lattice overlaid on core
-  const wireGeo = new THREE.IcosahedronGeometry(1.58, 2);
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: 0xff5436,
-    wireframe: true,
+  // Inner bright sacred gold edge-outline around the Cross bevels
+  const edgesGeo = new THREE.EdgesGeometry(crossGeo, 26);
+  const edgesMat = new THREE.LineBasicMaterial({
+    color: 0xf4d58d,
     transparent: true,
-    opacity: 0.14
+    opacity: 0.48,
+    blending: THREE.AdditiveBlending
   });
-  const wireMesh = new THREE.Mesh(wireGeo, wireMat);
-  relicGroup.add(wireMesh);
+  const edgesMesh = new THREE.LineSegments(edgesGeo, edgesMat);
+  crossGroup.add(edgesMesh);
 
-  // Dual counter-rotating sacred gyroscope rings
-  const ring1Geo = new THREE.TorusGeometry(2.18, 0.014, 16, 140);
-  const ring1Mat = new THREE.MeshBasicMaterial({
-    color: 0xe4bd68,
+  // Soft volumetric halo plane positioned behind the crossbeam intersection
+  const haloGeo = new THREE.PlaneGeometry(6.8, 6.8);
+  const haloMat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.42
-  });
-  const ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
-  ring1.rotation.x = Math.PI * 0.36;
-  relicGroup.add(ring1);
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uScroll: { value: 0 },
+      uTheme: { value: themeMix }
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uScroll;
+      uniform float uTheme;
+      void main() {
+        vec2 p = vUv - 0.5;
+        float d = length(p);
+        float core = exp(-d * d * 12.0);
+        float aura = exp(-d * d * 4.5) * 0.42;
 
-  const ring2Geo = new THREE.TorusGeometry(2.58, 0.01, 16, 140);
-  const ring2Mat = new THREE.MeshBasicMaterial({
-    color: 0xff5436,
+        // Soft horizontal & vertical sacred light rays (cross flare)
+        float rayV = exp(-abs(p.x) * 32.0) * exp(-abs(p.y) * 4.2) * 0.32;
+        float rayH = exp(-abs(p.y) * 32.0) * exp(-abs(p.x) * 4.2) * 0.28;
+        float breathe = 0.92 + 0.08 * sin(uTime * 1.4);
+
+        vec3 ember = vec3(1.0, 0.36, 0.2);
+        vec3 gold = vec3(0.98, 0.80, 0.42);
+        vec3 cyan = vec3(0.40, 0.76, 0.96);
+        vec3 col = mix(gold, mix(ember, cyan, smoothstep(0.35, 0.65, uScroll)), 0.38);
+
+        float alpha = (core * 0.46 + aura + rayV + rayH) * breathe * (1.0 - uTheme * 0.78);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
+      }
+    `
+  });
+  const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+  haloMesh.position.set(0, 0.74, -0.35);
+  crossGroup.add(haloMesh);
+
+  // Subtle glowing sacred core node at the heart of the Cross
+  const heartGemGeo = new THREE.OctahedronGeometry(0.16, 1);
+  const heartGemMat = new THREE.MeshBasicMaterial({
+    color: 0xffe6a6,
     transparent: true,
-    opacity: 0.28
+    opacity: 0.9,
+    blending: THREE.AdditiveBlending
   });
-  const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
-  ring2.rotation.y = Math.PI * 0.3;
-  ring2.rotation.x = -Math.PI * 0.22;
-  relicGroup.add(ring2);
-
-  // Tiny orbiting glowing beacon nodes along the rings
-  const beaconGeo = new THREE.SphereGeometry(0.048, 12, 12);
-  const beacon1 = new THREE.Mesh(beaconGeo, new THREE.MeshBasicMaterial({ color: 0xf4d58d }));
-  beacon1.position.set(2.18, 0, 0);
-  ring1.add(beacon1);
-  const beacon2 = new THREE.Mesh(beaconGeo, new THREE.MeshBasicMaterial({ color: 0xff5436 }));
-  beacon2.position.set(-2.58, 0, 0);
-  ring2.add(beacon2);
+  const heartGem = new THREE.Mesh(heartGemGeo, heartGemMat);
+  heartGem.position.set(0, 0.74, 0.28);
+  crossGroup.add(heartGem);
 
   // -------------------------------------------------------------------
   // 3. INTERACTIVE 3D PARTICLE CONSTELLATION + LIVE CONNECTING LINES
@@ -383,7 +431,6 @@ export function initWebGLScene() {
   const stars = new THREE.Points(starGeo, starMat);
   scene.add(stars);
 
-  // Constellation dynamic line segments
   const maxLines = PARTICLE_COUNT * 4;
   const linePositions = new Float32Array(maxLines * 6);
   const lineGeo = new THREE.BufferGeometry();
@@ -428,7 +475,6 @@ export function initWebGLScene() {
   }
   window.addEventListener('resize', onResize, { passive: true });
 
-  // Sync light/dark theme toggle automatically via MutationObserver
   const themeObserver = new MutationObserver(() => {
     targetThemeMix = document.documentElement.getAttribute('data-theme') === 'light' ? 1.0 : 0.0;
   });
@@ -443,68 +489,72 @@ export function initWebGLScene() {
   // 5. ANIMATION LOOP (Scroll-Driven Storytelling & 60 FPS Smoothness)
   // -------------------------------------------------------------------
   const clock = new THREE.Clock();
-  const _wireCol = new THREE.Color();
+  const _edgeCol = new THREE.Color();
 
   function renderFrame() {
     if (!paused) {
       const elapsed = clock.getElapsedTime();
 
-      // Smooth damped interpolation
       mouse.x += (mouse.tx - mouse.x) * 0.055;
       mouse.y += (mouse.ty - mouse.y) * 0.055;
       scrollNorm += (targetScrollNorm - scrollNorm) * 0.06;
       scrollVel *= 0.91;
       themeMix += (targetThemeMix - themeMix) * 0.06;
 
-      // Update uniforms
       bgMat.uniforms.uTime.value = elapsed;
       bgMat.uniforms.uScroll.value = scrollNorm;
       bgMat.uniforms.uVel.value = scrollVel;
       bgMat.uniforms.uTheme.value = themeMix;
       bgMat.uniforms.uMouse.value.set(mouse.x, mouse.y);
 
-      coreMat.uniforms.uTime.value = elapsed;
-      coreMat.uniforms.uScroll.value = scrollNorm;
-      coreMat.uniforms.uVel.value = scrollVel;
-      coreMat.uniforms.uTheme.value = themeMix;
-      coreMat.uniforms.uMouse.value.set((mouse.x - 0.5) * 2.0, (mouse.y - 0.5) * 2.0);
+      crossMat.uniforms.uTime.value = elapsed;
+      crossMat.uniforms.uScroll.value = scrollNorm;
+      crossMat.uniforms.uVel.value = scrollVel;
+      crossMat.uniforms.uTheme.value = themeMix;
+      crossMat.uniforms.uMouse.value.set((mouse.x - 0.5) * 2.0, (mouse.y - 0.5) * 2.0);
+      haloMat.uniforms.uTime.value = elapsed;
+      haloMat.uniforms.uScroll.value = scrollNorm;
+      haloMat.uniforms.uTheme.value = themeMix;
       starMat.uniforms.uTheme.value = themeMix;
 
-      // Scroll-driven storytelling position & scale for the 3D relic
+      // Scroll-driven storytelling position & scale for the 3D Cross
       const wide = window.innerWidth >= 980;
-      const targetX = wide ? Math.cos(scrollNorm * Math.PI * 1.15) * 2.35 : 0.0;
-      const targetY = wide ? Math.sin(scrollNorm * Math.PI * 2.0) * 0.38 : 1.05 - scrollNorm * 1.4;
-      const targetZ = wide ? -0.6 - Math.sin(scrollNorm * Math.PI) * 2.4 : -2.6 - Math.sin(scrollNorm * Math.PI) * 1.6;
-      const scaleVal = (wide ? 0.96 : 0.68) * (1.0 - 0.16 * Math.sin(scrollNorm * Math.PI));
+      const targetX = wide ? Math.cos(scrollNorm * Math.PI * 1.15) * 2.15 : 0.0;
+      const targetY = wide ? Math.sin(scrollNorm * Math.PI * 2.0) * 0.28 + 0.05 : 0.85 - scrollNorm * 1.15;
+      const targetZ = wide ? -0.35 - Math.sin(scrollNorm * Math.PI) * 2.1 : -2.1 - Math.sin(scrollNorm * Math.PI) * 1.4;
+      const scaleVal = (wide ? 1.02 : 0.72) * (1.0 - 0.14 * Math.sin(scrollNorm * Math.PI));
 
-      relicGroup.position.x += (targetX + (mouse.x - 0.5) * 0.45 - relicGroup.position.x) * 0.05;
-      relicGroup.position.y += (targetY + (mouse.y - 0.5) * 0.35 - relicGroup.position.y) * 0.05;
-      relicGroup.position.z += (targetZ - relicGroup.position.z) * 0.05;
-      relicGroup.scale.setScalar(scaleVal);
+      crossGroup.position.x += (targetX + (mouse.x - 0.5) * 0.4 - crossGroup.position.x) * 0.05;
+      crossGroup.position.y += (targetY + (mouse.y - 0.5) * 0.3 + Math.sin(elapsed * 0.9) * 0.08 - crossGroup.position.y) * 0.05;
+      crossGroup.position.z += (targetZ - crossGroup.position.z) * 0.05;
+      crossGroup.scale.setScalar(scaleVal);
 
-      // Smooth multi-axis holographic rotation
-      coreMesh.rotation.y = elapsed * 0.22 + scrollNorm * 3.8;
-      coreMesh.rotation.x = Math.sin(elapsed * 0.18) * 0.28 + scrollNorm * 1.4;
-      wireMesh.rotation.y = -elapsed * 0.14 - scrollNorm * 2.2;
-      wireMesh.rotation.z = elapsed * 0.08;
-      ring1.rotation.z = elapsed * 0.32 + scrollNorm * 2.6;
-      ring1.rotation.x = Math.PI * 0.36 + Math.sin(scrollNorm * Math.PI) * 0.55;
-      ring2.rotation.z = -elapsed * 0.24 - scrollNorm * 3.0;
-      ring2.rotation.y = Math.PI * 0.3 + Math.cos(scrollNorm * Math.PI) * 0.45;
+      // Graceful upright reverent sway & subtle pointer tilt (keeps Cross unmistakably upright!)
+      const swayY = Math.sin(elapsed * 0.34) * 0.28 + (mouse.x - 0.5) * 0.52 + Math.sin(scrollNorm * Math.PI * 2.0) * 0.32;
+      const swayX = Math.sin(elapsed * 0.26) * 0.07 - (mouse.y - 0.5) * 0.22;
+      const swayZ = Math.sin(elapsed * 0.22) * 0.035;
+      crossGroup.rotation.y += (swayY - crossGroup.rotation.y) * 0.06;
+      crossGroup.rotation.x += (swayX - crossGroup.rotation.x) * 0.06;
+      crossGroup.rotation.z += (swayZ - crossGroup.rotation.z) * 0.06;
 
-      // Subtle wireframe color shift across scroll chapters
-      _wireCol.setHSL(
-        0.02 + 0.52 * Math.max(0, Math.sin(scrollNorm * Math.PI) * 0.45),
-        0.85,
-        0.6
+      // Gently spin the tiny golden heart gem at the intersection
+      heartGem.rotation.y = elapsed * 0.9;
+      heartGem.rotation.x = elapsed * 0.6;
+      const gemScale = 0.92 + 0.16 * Math.sin(elapsed * 2.2);
+      heartGem.scale.setScalar(gemScale);
+
+      // Shift blueprint edge highlight gently between gold and cyan across scroll chapters
+      _edgeCol.setHSL(
+        0.11 + 0.42 * Math.max(0, Math.sin(scrollNorm * Math.PI) * 0.45),
+        0.82,
+        0.72
       );
-      wireMat.color.lerp(_wireCol, 0.05);
-      wireMat.opacity = (0.14 + scrollVel * 0.08) * (1.0 - themeMix * 0.65);
-      ring1Mat.opacity = 0.42 * (1.0 - themeMix * 0.65);
-      ring2Mat.opacity = 0.28 * (1.0 - themeMix * 0.65);
+      edgesMat.color.lerp(_edgeCol, 0.05);
+      edgesMat.opacity = (0.42 + scrollVel * 0.14) * (1.0 - themeMix * 0.65);
+      heartGemMat.opacity = 0.86 * (1.0 - themeMix * 0.68);
       lineMat.opacity = 0.15 * (1.0 - themeMix * 0.72);
 
-      // Move 3D constellation particles + cursor gentle shift
+      // Move 3D constellation particles
       const posAttr = starGeo.getAttribute('position');
       const arr = posAttr.array;
       for (let i = 0; i < PARTICLE_COUNT; i++) {
@@ -519,7 +569,6 @@ export function initWebGLScene() {
       }
       posAttr.needsUpdate = true;
 
-      // Build constellation links between nearby particles
       let lineVertexIdx = 0;
       const maxD2 = MAX_LINK_DIST * MAX_LINK_DIST;
       for (let i = 0; i < PARTICLE_COUNT && lineVertexIdx < maxLines * 6; i++) {

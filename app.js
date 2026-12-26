@@ -9,7 +9,7 @@ import {
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
 import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226f';
 import { answerQuestion } from './assistant.js';
-import { initWebGLScene } from './scene3d.js?v=20261226f';
+import { initWebGLScene } from './scene3d.js?v=20261226h';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';
@@ -1595,51 +1595,123 @@ function bindEvents() {
     if (location.hash.startsWith('#saint/')) openSaintModal(location.hash.slice('#saint/'.length), false);
   });
 
-  // Ask Sanctoralis AI Assistant drawer
+  // Ask MIRACLESPROOF AI Studio drawer
   const aiFab = el('ai-fab');
   const aiDrawer = el('ai-drawer');
   const aiClose = el('ai-close-btn');
+  const aiClear = el('ai-clear-btn');
   const aiForm = el('ai-form');
   const aiInput = el('ai-input');
   const aiMessages = el('ai-messages');
   const aiSend = el('ai-send-btn');
+  const aiStatusPill = el('ai-status-pill');
+  const aiStatusText = el('ai-status-text');
+  const aiWelcomeHtml = aiMessages ? aiMessages.innerHTML : '';
+
+  function setAiStatus(text, busy) {
+    if (aiStatusText) aiStatusText.textContent = text;
+    if (aiStatusPill) aiStatusPill.classList.toggle('is-busy', Boolean(busy));
+  }
+
+  function formatChatTime() {
+    try {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
 
   function toggleAiDrawer(forceOpen) {
+    if (!aiDrawer) return;
     const isOpen = typeof forceOpen === 'boolean' ? forceOpen : !aiDrawer.classList.contains('open');
     aiDrawer.classList.toggle('open', isOpen);
     aiDrawer.setAttribute('aria-hidden', String(!isOpen));
-    if (isOpen) window.setTimeout(() => aiInput?.focus(), 160);
+    document.body.classList.toggle('ai-open', isOpen && window.innerWidth <= 640);
+    if (isOpen && window.innerWidth > 640) {
+      window.setTimeout(() => aiInput?.focus(), 180);
+    }
+  }
+
+  function scrollAiToBottom() {
+    if (aiMessages) {
+      window.requestAnimationFrame(() => {
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+      });
+    }
   }
 
   async function submitAiQuestion(raw) {
     const q = (raw || '').trim();
-    if (!q) return;
+    if (!q || !aiMessages) return;
+
+    const userWrap = document.createElement('div');
+    userWrap.className = 'ai-msg-row ai-row-user';
     const userBubble = document.createElement('div');
     userBubble.className = 'ai-msg ai-msg-user';
     userBubble.textContent = q;
-    aiMessages.appendChild(userBubble);
+    const userMeta = document.createElement('span');
+    userMeta.className = 'ai-msg-time';
+    userMeta.textContent = formatChatTime();
+    userWrap.appendChild(userBubble);
+    userWrap.appendChild(userMeta);
+    aiMessages.appendChild(userWrap);
 
+    const botWrap = document.createElement('div');
+    botWrap.className = 'ai-msg-row ai-row-bot';
+    const botMeta = document.createElement('div');
+    botMeta.className = 'ai-bot-meta';
+    botMeta.innerHTML = '<span class="ai-bot-dot" aria-hidden="true">&#10013;</span><span>MIRACLESPROOF</span><span class="ai-msg-time">' + escapeHtml(formatChatTime()) + '</span>';
     const loadingBubble = document.createElement('div');
     loadingBubble.className = 'ai-msg ai-msg-bot';
-    loadingBubble.textContent = 'Searching curated saints, miracles, Bible & global archive…';
-    aiMessages.appendChild(loadingBubble);
-    aiMessages.scrollTop = aiMessages.scrollHeight;
+    loadingBubble.innerHTML = '<div class="ai-typing" aria-label="Searching"><span></span><span></span><span></span><em>Searching archive &amp; AI…</em></div>';
+    botWrap.appendChild(botMeta);
+    botWrap.appendChild(loadingBubble);
+    aiMessages.appendChild(botWrap);
+    scrollAiToBottom();
 
-    aiInput.value = '';
-    aiSend.disabled = true;
+    if (aiInput) aiInput.value = '';
+    if (aiSend) aiSend.disabled = true;
+    setAiStatus('Thinking…', true);
     try {
       const reply = await answerQuestion(q, state.wikiLang || 'en');
       loadingBubble.innerHTML = reply.html;
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'ai-copy-btn';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(loadingBubble.innerText.replace(/\s*Copy\s*$/, '').trim());
+          copyBtn.textContent = 'Copied';
+          window.setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1400);
+        } catch {
+          copyBtn.textContent = 'Unavailable';
+        }
+      });
+      botMeta.appendChild(copyBtn);
     } catch {
       loadingBubble.textContent = 'Sorry, I could not search right now. Please try again.';
     } finally {
-      aiSend.disabled = false;
-      aiMessages.scrollTop = aiMessages.scrollHeight;
+      if (aiSend) aiSend.disabled = false;
+      setAiStatus('Ready', false);
+      scrollAiToBottom();
     }
   }
 
   aiFab?.addEventListener('click', () => toggleAiDrawer());
   aiClose?.addEventListener('click', () => toggleAiDrawer(false));
+  aiClear?.addEventListener('click', () => {
+    if (aiMessages) {
+      aiMessages.innerHTML = aiWelcomeHtml;
+      setAiStatus('Ready', false);
+      aiInput?.focus();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && aiDrawer?.classList.contains('open')) {
+      toggleAiDrawer(false);
+    }
+  });
   aiForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     void submitAiQuestion(aiInput.value);
