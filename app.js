@@ -7,9 +7,10 @@ import {
   MONTHS
 } from './data/index.js';
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
-import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226n';
+import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226p';
 import { answerQuestion } from './assistant.js';
-import { initWebGLScene } from './scene3d.js?v=20261226n';
+import { initWebGLScene } from './scene3d.js?v=20261226p';
+import { ECUMENICAL_COUNCILS, VATICAN_II_DOCUMENTS, APPROVED_APPARITIONS } from './data/councils.js?v=20261226p';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';
@@ -296,7 +297,8 @@ function initInteractiveMotion(reducedMotion) {
     { id: 'bible', num: '05', label: 'SCRIPTURE' },
     { id: 'universal', num: '06', label: 'INDEX 15K' },
     { id: 'calendar', num: '07', label: 'CALENDAR' },
-    { id: 'guide', num: '08', label: 'PROTOCOL' }
+    { id: 'guide', num: '08', label: 'PROTOCOL' },
+    { id: 'councils', num: '09', label: 'COUNCILS' }
   ];
   if (hudNum && hudLabel && 'IntersectionObserver' in window) {
     const chObs = new IntersectionObserver((entries) => {
@@ -1856,7 +1858,7 @@ function renderCatalog10k() {
 
 async function initCatalog10k() {
   try {
-    const resp = await fetch('./data/catalog-10k.json?v=20261226n');
+    const resp = await fetch('./data/catalog-10k.json?v=20261226p');
     if (!resp.ok) throw new Error('Catalog fetch failed');
     const data = await resp.json();
     catalogState.categories = data.categories || {};
@@ -1921,7 +1923,7 @@ async function initCatalog10k() {
 
 async function loadExtendedSaints() {
   try {
-    const resp = await fetch('./data/extended-saints.json?v=20261226n');
+    const resp = await fetch('./data/extended-saints.json?v=20261226p');
     if (!resp.ok) return;
     const extras = await resp.json();
     if (!Array.isArray(extras) || extras.length === 0) return;
@@ -1940,7 +1942,7 @@ async function loadExtendedSaints() {
     const miraclesStr = getTotalMiracles().toLocaleString();
     if (el('stat-saints')) el('stat-saints').textContent = saintsStr;
     if (el('stat-miracles')) el('stat-miracles').textContent = miraclesStr;
-    const catStr = catalogState.loaded ? catalogState.entries.length.toLocaleString() : '15,097';
+    const catStr = catalogState.loaded ? catalogState.entries.length.toLocaleString() : '14,580';
     const subD = document.querySelector('.ai-sub-desktop');
     const subM = document.querySelector('.ai-sub-mobile');
     if (subD) subD.textContent = `${saintsStr} Saints · 73-Book Bible · ${catStr} Index`;
@@ -1976,6 +1978,7 @@ function init() {
   bindEvents();
   initScrollExperience();
   initWebGLScene();
+  initCouncils();
   initAdminStudio();
   void fetchLiveSiteConfig();
   void loadExtendedSaints();
@@ -2174,6 +2177,73 @@ function initAdminStudio() {
       }
     }
   });
+}
+
+
+// =====================================================================
+// OFFICIAL ECUMENICAL COUNCILS, VATICAN II & APPROVED APPARITIONS
+// =====================================================================
+let activeCouncilTab = 'vatican2';
+
+function renderCouncils() {
+  const grid = el('councils-grid');
+  if (!grid) return;
+  if (activeCouncilTab === 'vatican2') {
+    grid.innerHTML = VATICAN_II_DOCUMENTS.map((d) => `
+      <article class="council-card">
+        <div class="council-meta">
+          <span class="council-badge">${escapeHtml(d.type)}</span>
+          <span class="council-date">${escapeHtml(d.date)}</span>
+        </div>
+        <h3 class="council-title">${escapeHtml(d.latin)}</h3>
+        <p class="council-sub">${escapeHtml(d.english)}</p>
+        <p class="council-desc">${escapeHtml(d.summary)}</p>
+        <a class="link-subtle council-link" href="${safeHttpUrl(d.url)}" target="_blank" rel="noopener noreferrer">Read on vatican.va &nearr;</a>
+      </article>
+    `).join('');
+  } else if (activeCouncilTab === 'councils') {
+    grid.innerHTML = ECUMENICAL_COUNCILS.map((c) => `
+      <article class="council-card">
+        <div class="council-meta">
+          <span class="council-badge">Council #${c.num}</span>
+          <span class="council-date">${escapeHtml(c.year)}</span>
+        </div>
+        <h3 class="council-title">${escapeHtml(c.name)}</h3>
+        <p class="council-sub">Pope: ${escapeHtml(c.pope)}</p>
+        <p class="council-desc">${escapeHtml(c.focus)}</p>
+        <a class="link-subtle council-link" href="${safeHttpUrl(c.url)}" target="_blank" rel="noopener noreferrer">Reference Source &nearr;</a>
+      </article>
+    `).join('');
+  } else {
+    grid.innerHTML = APPROVED_APPARITIONS.map((a) => `
+      <article class="council-card">
+        <div class="council-meta">
+          <span class="council-badge approved">${escapeHtml(a.year)}</span>
+          <span class="council-date">${escapeHtml(a.location)}</span>
+        </div>
+        <h3 class="council-title">${escapeHtml(a.name)}</h3>
+        <p class="council-sub">${escapeHtml(a.status)}</p>
+        <a class="link-subtle council-link" href="${safeHttpUrl(a.url)}" target="_blank" rel="noopener noreferrer">Reference Page &nearr;</a>
+      </article>
+    `).join('');
+  }
+}
+
+function initCouncils() {
+  const wrap = el('councils-tabs');
+  if (!wrap) return;
+  wrap.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-council-tab]');
+    if (!btn) return;
+    activeCouncilTab = btn.dataset.councilTab;
+    wrap.querySelectorAll('.uni-mode-btn').forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    renderCouncils();
+  });
+  renderCouncils();
 }
 
 init();
