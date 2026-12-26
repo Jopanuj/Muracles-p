@@ -176,7 +176,7 @@ export function initWebGLScene() {
 
   const texLoader = new THREE.TextureLoader();
   let crossReady = false;
-  const crossTex = texLoader.load('./assets/st-thomas-cross.png?v=20261226j', (tex) => {
+  const crossTex = texLoader.load('./assets/st-thomas-cross.png?v=20261226k', (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
@@ -253,11 +253,14 @@ export function initWebGLScene() {
         darkModeCol *= scan;
 
         // Warm antique bronze watermark tint in Light (parchment) mode
-        vec3 lightModeCol = mix(vec3(0.36, 0.24, 0.16), vec3(0.68, 0.50, 0.28), lum);
+        vec3 lightModeCol = mix(vec3(0.38, 0.24, 0.14), vec3(0.68, 0.46, 0.22), lum);
+
+        // Smoothly dim Cross behind reading sections below the hero for crisp legibility
+        float scrollDim = mix(1.0, 0.36, smoothstep(0.05, 0.22, uScroll));
 
         vec3 finalCol = mix(darkModeCol, lightModeCol, uTheme);
-        float alpha = tex.a * mix(0.62, 0.22, uTheme);
-        gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.85));
+        float alpha = tex.a * mix(0.60, 0.28, uTheme) * scrollDim;
+        gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.82));
       }
     `
   });
@@ -272,6 +275,7 @@ export function initWebGLScene() {
     uniforms: {
       uTex: { value: crossTex },
       uReady: { value: 0.0 },
+      uScroll: { value: 0 },
       uTheme: { value: themeMix }
     },
     vertexShader: /* glsl */ `
@@ -286,13 +290,15 @@ export function initWebGLScene() {
       varying vec2 vUv;
       uniform sampler2D uTex;
       uniform float uReady;
+      uniform float uScroll;
       uniform float uTheme;
       void main() {
         if (uReady < 0.5) discard;
         float a = texture2D(uTex, vUv).a;
         if (a < 0.06) discard;
+        float scrollDim = mix(1.0, 0.25, smoothstep(0.05, 0.22, uScroll));
         vec3 col = mix(vec3(0.55, 0.28, 0.14), vec3(0.45, 0.32, 0.20), uTheme);
-        gl_FragColor = vec4(col, a * mix(0.34, 0.10, uTheme));
+        gl_FragColor = vec4(col, a * mix(0.32, 0.10, uTheme) * scrollDim);
       }
     `
   });
@@ -502,6 +508,7 @@ export function initWebGLScene() {
       crossMat.uniforms.uTheme.value = themeMix;
       crossMat.uniforms.uMouse.value.set((mouse.x - 0.5) * 2.0, (mouse.y - 0.5) * 2.0);
       depthMat.uniforms.uTheme.value = themeMix;
+      depthMat.uniforms.uScroll.value = scrollNorm;
       haloMat.uniforms.uTime.value = elapsed;
       haloMat.uniforms.uScroll.value = scrollNorm;
       haloMat.uniforms.uTheme.value = themeMix;

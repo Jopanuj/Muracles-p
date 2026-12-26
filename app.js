@@ -7,9 +7,9 @@ import {
   MONTHS
 } from './data/index.js';
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
-import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226f';
+import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226k';
 import { answerQuestion } from './assistant.js';
-import { initWebGLScene } from './scene3d.js?v=20261226j';
+import { initWebGLScene } from './scene3d.js?v=20261226k';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';
@@ -467,13 +467,13 @@ function closeLangModal() {
 // =====================================================================
 // HERO & FEAST DAY SPOTLIGHT
 // =====================================================================
-function renderTodaySpotlight() {
+function renderTodaySpotlight(overrideSaint = null) {
   const now = new Date();
   const m = now.getMonth() + 1;
   const d = now.getDate();
 
-  let featured = SAINTS.find((s) => s.feastMonth === m && s.feastDate === d);
-  let label = `Today's Feast &middot; ${MONTHS[m - 1]} ${d}`;
+  let featured = overrideSaint || SAINTS.find((s) => s.feastMonth === m && s.feastDate === d);
+  let label = overrideSaint ? `Featured Spotlight &middot; ${escapeHtml(overrideSaint.feastDay || 'Special')}` : `Today's Feast &middot; ${MONTHS[m - 1]} ${d}`;
 
   if (!featured) {
     const sorted = [...SAINTS].sort((a, b) => (a.feastMonth * 100 + a.feastDate) - (b.feastMonth * 100 + b.feastDate));
@@ -653,7 +653,7 @@ function renderDirectory() {
     const mCount = saint.miracles.length;
     return `
       <article class="saint-card" data-open-saint="${escapeHtml(saint.id)}" role="button" tabindex="0" aria-label="Read about ${escapeHtml(saint.name)}">
-        <div class="saint-portrait">
+        <div class="saint-portrait${!saint.image ? ' is-fallback' : ''}">
           <img
             src="${safeHttpUrl(saint.image, FALLBACK_PORTRAIT)}"
             data-fallback="${FALLBACK_PORTRAIT}"
@@ -670,7 +670,7 @@ function renderDirectory() {
         <div class="saint-card-body">
           <h3 class="saint-card-name">${escapeHtml(saint.name)}</h3>
           <p class="saint-card-title">${escapeHtml(saint.title)}</p>
-          <p class="saint-card-dates">${escapeHtml(saint.lived)} &middot; ${escapeHtml(saint.origin)}</p>
+          <p class="saint-card-dates">${escapeHtml(saint.lived)}${saint.origin && !saint.title.toLowerCase().includes(saint.origin.toLowerCase().slice(0, 16)) && !saint.origin.toLowerCase().includes(saint.title.toLowerCase().slice(0, 16)) ? ` &middot; ${escapeHtml(saint.origin)}` : ''}</p>
           <p class="saint-card-summary">${formatRichText(saint.shortSummary)}</p>
           <div class="patron-row">
             ${saint.patronage.slice(0, 3).map((p) => `<span class="patron-tag">${escapeHtml(p)}</span>`).join('')}
@@ -1166,7 +1166,7 @@ function renderCalendar() {
   }).join('');
 
   const saintsInMonth = SAINTS
-    .filter((s) => s.feastMonth === state.selectedMonth)
+    .filter((s) => s.feastMonth === state.selectedMonth && s.feastDate >= 1 && s.feastDay !== 'See Source Archive')
     .sort((a, b) => a.feastDate - b.feastDate);
 
   el('calendar-grid').innerHTML = saintsInMonth.map((s) => {
@@ -1174,7 +1174,7 @@ function renderCalendar() {
     return `
       <button class="cal-card ${isToday ? 'today' : ''}" type="button" data-open-saint="${escapeHtml(s.id)}">
         <img
-          class="cal-thumb"
+          class="cal-thumb${!s.image ? ' is-fallback' : ''}"
           src="${safeHttpUrl(s.image, FALLBACK_PORTRAIT)}"
           data-fallback="${FALLBACK_PORTRAIT}"
           alt="${escapeHtml(s.name)}"
@@ -1831,7 +1831,7 @@ function renderCatalog10k() {
 
 async function initCatalog10k() {
   try {
-    const resp = await fetch('./data/catalog-10k.json?v=20261226a');
+    const resp = await fetch('./data/catalog-10k.json?v=20261226k');
     if (!resp.ok) throw new Error('Catalog fetch failed');
     const data = await resp.json();
     catalogState.categories = data.categories || {};
@@ -1896,7 +1896,7 @@ async function initCatalog10k() {
 
 async function loadExtendedSaints() {
   try {
-    const resp = await fetch('./data/extended-saints.json?v=20261226b');
+    const resp = await fetch('./data/extended-saints.json?v=20261226k');
     if (!resp.ok) return;
     const extras = await resp.json();
     if (!Array.isArray(extras) || extras.length === 0) return;
@@ -1915,8 +1915,11 @@ async function loadExtendedSaints() {
     const miraclesStr = getTotalMiracles().toLocaleString();
     if (el('stat-saints')) el('stat-saints').textContent = saintsStr;
     if (el('stat-miracles')) el('stat-miracles').textContent = miraclesStr;
-    const sub = document.querySelector('.ai-drawer-sub');
-    if (sub) sub.textContent = `${saintsStr} Saints · 73-Book Bible · ${catalogState.loaded ? catalogState.entries.length.toLocaleString() : '15,103'} Index`;
+    const catStr = catalogState.loaded ? catalogState.entries.length.toLocaleString() : '15,097';
+    const subD = document.querySelector('.ai-sub-desktop');
+    const subM = document.querySelector('.ai-sub-mobile');
+    if (subD) subD.textContent = `${saintsStr} Saints · 73-Book Bible · ${catStr} Index`;
+    if (subM) subM.textContent = `${saintsStr} Saints · 73 Books · 15K+`;
 
     populateFilterControls();
     renderDirectory();
@@ -1948,6 +1951,8 @@ function init() {
   bindEvents();
   initScrollExperience();
   initWebGLScene();
+  initAdminStudio();
+  void fetchLiveSiteConfig();
   void loadExtendedSaints();
   void initCatalog10k();
 
@@ -1957,6 +1962,188 @@ function init() {
   if (location.hash.startsWith('#saint/')) {
     openSaintModal(location.hash.slice('#saint/'.length), false);
   }
+}
+
+
+// =====================================================================
+// SECURE ADMIN STUDIO (Cloudflare Worker Secrets Auth — Zero Repo Passwords)
+// =====================================================================
+const ADMIN_WORKER_URL = 'https://miraclesproof-admin.jionuj09.workers.dev';
+let adminSessionToken = null;
+
+function applySiteConfigOverrides(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  if (typeof cfg.banner === 'string' && cfg.banner.trim()) {
+    let banner = document.getElementById('site-announcement-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'site-announcement-banner';
+      banner.className = 'site-announcement-banner';
+      banner.setAttribute('role', 'status');
+      const mainEl = document.querySelector('main');
+      mainEl?.parentNode?.insertBefore(banner, mainEl);
+    }
+    banner.textContent = cfg.banner.trim().slice(0, 160);
+    banner.hidden = false;
+  } else {
+    const existing = document.getElementById('site-announcement-banner');
+    if (existing) existing.hidden = true;
+  }
+  if (typeof cfg.eyebrow === 'string' && cfg.eyebrow.trim()) {
+    const node = document.querySelector('[data-i18n="heroEyebrow"]');
+    if (node) node.textContent = cfg.eyebrow.trim().slice(0, 70);
+  }
+  if (typeof cfg.lead === 'string' && cfg.lead.trim()) {
+    const node = document.querySelector('[data-i18n="heroLead"]');
+    if (node) node.textContent = cfg.lead.trim().slice(0, 320);
+  }
+  if (typeof cfg.spotlight === 'string' && cfg.spotlight.trim()) {
+    const match = SAINTS.find((s) => s.id === cfg.spotlight.trim());
+    if (match) renderTodaySpotlight(match);
+  }
+}
+
+async function fetchLiveSiteConfig() {
+  try {
+    const resp = await fetch(`${ADMIN_WORKER_URL}/config`, { method: 'GET' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    applySiteConfigOverrides(data);
+  } catch {
+    // Admin Worker optional — silent no-op when not yet deployed
+  }
+}
+
+function initAdminStudio() {
+  const openBtn = el('open-admin-btn');
+  const modal = el('admin-modal');
+  const closeBtn = el('admin-close-btn');
+  const loginForm = el('admin-login-form');
+  const loginStatus = el('admin-login-status');
+  const dash = el('admin-dashboard');
+  const logoutBtn = el('admin-logout-btn');
+  const editorForm = el('admin-editor-form');
+  const saveStatus = el('admin-save-status');
+
+  if (!modal) return;
+
+  function openModal() {
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  openBtn?.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  });
+  if (location.hash === '#admin') openModal();
+
+  // Instant active underline feedback on primary nav clicks
+  document.querySelectorAll('.nav-links a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.nav-links a').forEach((a) => a.classList.remove('active'));
+      link.classList.add('active');
+    });
+  });
+
+  loginForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = el('admin-user')?.value.trim() || '';
+    const password = el('admin-pass')?.value || '';
+    if (!username || !password) return;
+    if (loginStatus) {
+      loginStatus.className = 'admin-status';
+      loginStatus.textContent = 'Verifying via private Cloudflare Worker…';
+    }
+    try {
+      const resp = await fetch(`${ADMIN_WORKER_URL}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.token) {
+        if (loginStatus) {
+          loginStatus.className = 'admin-status is-error';
+          loginStatus.textContent = data.error || 'Invalid credentials or Worker not yet configured.';
+        }
+        return;
+      }
+      adminSessionToken = data.token;
+      el('admin-pass').value = '';
+      loginForm.hidden = true;
+      dash.hidden = false;
+      if (data.config) {
+        if (el('cfg-banner')) el('cfg-banner').value = data.config.banner || '';
+        if (el('cfg-eyebrow')) el('cfg-eyebrow').value = data.config.eyebrow || '';
+        if (el('cfg-lead')) el('cfg-lead').value = data.config.lead || '';
+        if (el('cfg-spotlight')) el('cfg-spotlight').value = data.config.spotlight || '';
+      }
+    } catch {
+      if (loginStatus) {
+        loginStatus.className = 'admin-status is-error';
+        loginStatus.textContent = 'Admin Worker is not deployed yet. Deploy the Cloudflare Worker script with your private secret password to enable live login & editing.';
+      }
+    }
+  });
+
+  logoutBtn?.addEventListener('click', () => {
+    adminSessionToken = null;
+    dash.hidden = true;
+    loginForm.hidden = false;
+    if (loginStatus) loginStatus.textContent = 'Signed out safely.';
+  });
+
+  editorForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!adminSessionToken) return;
+    const payload = {
+      banner: el('cfg-banner')?.value.trim() || '',
+      eyebrow: el('cfg-eyebrow')?.value.trim() || '',
+      lead: el('cfg-lead')?.value.trim() || '',
+      spotlight: el('cfg-spotlight')?.value.trim() || ''
+    };
+    if (saveStatus) {
+      saveStatus.className = 'admin-status';
+      saveStatus.textContent = 'Publishing live changes…';
+    }
+    try {
+      const resp = await fetch(`${ADMIN_WORKER_URL}/config`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminSessionToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        if (saveStatus) {
+          saveStatus.className = 'admin-status is-error';
+          saveStatus.textContent = data.error || 'Could not save changes. Please sign in again.';
+        }
+        return;
+      }
+      applySiteConfigOverrides(payload);
+      if (saveStatus) {
+        saveStatus.className = 'admin-status is-ok';
+        saveStatus.textContent = 'Published live for all visitors!';
+      }
+    } catch {
+      if (saveStatus) {
+        saveStatus.className = 'admin-status is-error';
+        saveStatus.textContent = 'Network error saving changes.';
+      }
+    }
+  });
 }
 
 init();

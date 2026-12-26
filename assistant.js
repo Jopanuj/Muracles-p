@@ -1,8 +1,8 @@
 // =====================================================================
-// SANCTORALIS ASSISTANT — Client-Side Smart Catholic Q&A Engine
+// MIRACLESPROOF ASSISTANT — Client-Side Smart Catholic Q&A Engine
 // Zero API keys, zero data stored remotely, strict XSS escaping.
 // Answers from:
-//   1. All 105 curated saints, 151 miracles, quotes, prayers & feast days
+//   1. 996 curated saints, 1,042 miracles, quotes, prayers & feast days
 //   2. The complete 73-book Catholic Bible (live DRC/WEB verse lookup)
 //   3. Live Wikipedia / Wikimedia Commons fallback (in selected language)
 // =====================================================================
