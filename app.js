@@ -7,9 +7,9 @@ import {
   MONTHS
 } from './data/index.js';
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
-import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226k';
+import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226n';
 import { answerQuestion } from './assistant.js';
-import { initWebGLScene } from './scene3d.js?v=20261226k';
+import { initWebGLScene } from './scene3d.js?v=20261226n';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';
@@ -1290,6 +1290,7 @@ function openSaintModal(saintId, pushHash = true) {
               <div class="miracle-explanation">
                 <strong>Explanation &amp; Source Context</strong>
                 ${escapeHtml(m.explanation)}
+                ${(m.sourceUrl || saint.sourceUrl) ? `<div style="margin-top:8px;"><a class="link-subtle" href="${safeHttpUrl(m.sourceUrl || saint.sourceUrl)}" target="_blank" rel="noopener noreferrer">Source for this entry &nearr;</a></div>` : ''}
               </div>
             </article>
           `;
@@ -1346,7 +1347,7 @@ function openSaintModal(saintId, pushHash = true) {
       </section>
 
       <section class="prose-section">
-        <h3>Real Sources &amp; Further Reading</h3>
+        <h3>Entry Source &amp; Reference Links</h3>
         <div class="sources-box">
           <ul class="sources-list">
             <li>
@@ -1355,7 +1356,7 @@ function openSaintModal(saintId, pushHash = true) {
             </li>
             ${saint.commonsUrl ? `
               <li>
-                <span><strong>Portrait / Photo Archive:</strong> Wikimedia Commons (${escapeHtml(saint.imageFile?.replaceAll('_', ' ') || 'File')})</span>
+                <span><strong>Image File (author &amp; licence on linked page):</strong> Wikimedia Commons (${escapeHtml(saint.imageFile?.replaceAll('_', ' ') || 'File')})</span>
                 <a href="${safeHttpUrl(saint.commonsUrl)}" target="_blank" rel="noopener noreferrer">Inspect File &nearr;</a>
               </li>
             ` : ''}
@@ -1364,7 +1365,7 @@ function openSaintModal(saintId, pushHash = true) {
               <a href="https://www.causesanti.va/en.html" target="_blank" rel="noopener noreferrer">causesanti.va &nearr;</a>
             </li>
             <li>
-              <span><strong>Search Primary Catholic Encyclopedia:</strong> New Advent</span>
+              <span><strong>Historical Reference (early 1900s edition):</strong> New Advent — check newer facts against Vatican / Dicastery pages</span>
               <a href="https://www.newadvent.org/cathen/" target="_blank" rel="noopener noreferrer">newadvent.org &nearr;</a>
             </li>
           </ul>
@@ -1855,7 +1856,7 @@ function renderCatalog10k() {
 
 async function initCatalog10k() {
   try {
-    const resp = await fetch('./data/catalog-10k.json?v=20261226k');
+    const resp = await fetch('./data/catalog-10k.json?v=20261226n');
     if (!resp.ok) throw new Error('Catalog fetch failed');
     const data = await resp.json();
     catalogState.categories = data.categories || {};
@@ -1920,7 +1921,7 @@ async function initCatalog10k() {
 
 async function loadExtendedSaints() {
   try {
-    const resp = await fetch('./data/extended-saints.json?v=20261226k');
+    const resp = await fetch('./data/extended-saints.json?v=20261226n');
     if (!resp.ok) return;
     const extras = await resp.json();
     if (!Array.isArray(extras) || extras.length === 0) return;

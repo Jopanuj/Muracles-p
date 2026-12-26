@@ -1,7 +1,7 @@
 {
   "name": "MIRACLESPROOF — Catholic Saints, Miracles & Full Bible",
   "short_name": "MIRACLESPROOF",
-  "description": "MIRACLESPROOF — Official illustrated compendium of 996 curated Catholic saints, 15,097 indexed saints & miracles with explanations, complete 73-book Catholic Bible, and 109 world languages.",
+  "description": "MIRACLESPROOF — Illustrated Catholic archive with 996 curated biographies, 15,097 indexed entries (saints, blesseds, Venerables, miracles and shrines), 73-book Catholic Bible, and machine translation into 109 languages via Google Translate.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#09090C",
