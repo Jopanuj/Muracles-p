@@ -317,7 +317,21 @@ export async function answerQuestion(rawQuery, wikiLang = 'en') {
     };
   }
 
-  // 7. Live Wikipedia / Wikimedia Commons global fallback (covers 10,000+ saints & miracles!)
+  // 7. Live Cloudflare AI Worker proxy (NVIDIA LLM — key kept secret on Cloudflare)
+  try {
+    const aiText = await callCloudflareAI(q);
+    if (aiText) {
+      return {
+        html: `
+          ${formatAiText(aiText)}
+          <div class="ai-muted" style="margin-top:6px;font-size:0.74rem;">Answered by MIRACLESPROOF AI &middot; Always verify Church teaching with Vatican &amp; Scripture sources.</div>`
+      };
+    }
+  } catch {
+    // Graceful fallback to live Wikipedia below
+  }
+
+  // 8. Live Wikipedia / Wikimedia Commons global fallback (covers 15,000+ saints & miracles!)
   try {
     const wikiPage = await fetchWikiAnswer(q, wikiLang || 'en');
     if (wikiPage && wikiPage.extract) {
@@ -343,8 +357,40 @@ export async function answerQuestion(rawQuery, wikiLang = 'en') {
     // Graceful offline reply below
   }
 
-  // 8. Helpful fallback
+  // 9. Helpful fallback
   return {
     html: `<p>I couldn’t find an exact match for <em>&ldquo;${esc(q)}&rdquo;</em> right now. Try asking about a saint (e.g. <em>&ldquo;St. Francis of Assisi miracles&rdquo;</em>), a topic (<em>&ldquo;patron of lost things&rdquo;</em>, <em>&ldquo;Saints of India&rdquo;</em>), or any Bible verse (<em>&ldquo;Psalm 23&rdquo;</em>, <em>&ldquo;John 1:1-5&rdquo;</em>, <em>&ldquo;Tobit 12&rdquo;</em>).</p>`
   };
+}
+
+const AI_WORKER_URL = 'https://miraclesproof-ai.jionuj09.workers.dev/';
+
+function formatAiText(raw) {
+  const escaped = esc(String(raw || '').trim());
+  const withBold = escaped
+    .replace(/\*\*([^*\n]{1,160})\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\n]{1,120})\*/g, '<em>$1</em>');
+  return withBold
+    .split(/\n{2,}/)
+    .map((p) => `<p>${p.replace(/\n/g, '<br />')}</p>`)
+    .join('');
+}
+
+async function callCloudflareAI(question) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 14000);
+  try {
+    const resp = await fetch(AI_WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: String(question).slice(0, 600) }),
+      signal: controller.signal
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const text = typeof data?.answer === 'string' ? data.answer.trim() : '';
+    return text || null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
