@@ -5366,6 +5366,30 @@ html[data-theme="light"] {
 [data-theme="light"] .hero-search input {
   color: #231A14 !important;
 }
+[data-theme="light"] .hero-search input::placeholder {
+  color: #6B5647 !important;
+  opacity: 1 !important;
+}
+[data-theme="light"] .hero-search-icon {
+  color: #6B5647 !important;
+}
+[data-theme="light"] .bento-feast .feast-today-name,
+[data-theme="light"] .bento-feast .feast-today-title,
+[data-theme="light"] .bento-feast h3 {
+  color: #231A14 !important;
+}
+[data-theme="light"] .bento-feast .feast-today-desc,
+[data-theme="light"] .bento-feast p {
+  color: #4A3728 !important;
+}
+[data-theme="light"] .bento-feast .feast-today-btn,
+[data-theme="light"] .bento-feast .btn-ghost,
+[data-theme="light"] .bento-feast a,
+[data-theme="light"] .bento-feast button {
+  color: #7A2A1A !important;
+  border-color: rgba(122, 42, 26, 0.34) !important;
+  background: rgba(122, 42, 26, 0.06) !important;
+}
 [data-theme="light"] .scroll-cue {
   color: #4A3728 !important;
 }
@@ -5492,21 +5516,21 @@ section[id] {
 }
 .saint-portrait.is-fallback img,
 .saint-portrait img.is-fallback {
-  object-fit: contain !important;
-  width: 62% !important;
-  height: 62% !important;
+  object-fit: cover !important;
+  width: 68% !important;
+  height: 68% !important;
   border-radius: 50%;
-  clip-path: circle(45% at 50% 50%);
-  box-shadow: 0 0 28px rgba(228, 189, 104, 0.25);
+  transform: scale(1.18);
+  clip-path: circle(37% at 50% 50%);
+  box-shadow: 0 0 28px rgba(228, 189, 104, 0.28);
   background: transparent !important;
 }
 .cal-thumb.is-fallback {
-  object-fit: contain !important;
-  padding: 2px;
+  object-fit: cover !important;
+  padding: 0;
   border-radius: 50% !important;
-  clip-path: circle(46% at 50% 50%);
+  clip-path: circle(40% at 50% 50%);
   background: radial-gradient(circle, rgba(128, 38, 34, 0.6), #120E10) !important;
-  border: 1px solid rgba(228, 189, 104, 0.32);
 }
 
 /* v5.4.1: Sleek Floating Frosted Glass Mobile Menu Dropdown */
