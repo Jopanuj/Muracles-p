@@ -4765,7 +4765,8 @@ html.no-webgl [data-theme="dark"] .hero-overlay {
     min-height: 54px;
     padding: 0 10px;
     gap: 8px;
-    overflow: hidden;
+    overflow: visible;
+    position: relative;
   }
   .site-header .brand {
     min-width: 0;
@@ -5495,15 +5496,67 @@ section[id] {
   width: 62% !important;
   height: 62% !important;
   border-radius: 50%;
+  clip-path: circle(45% at 50% 50%);
   box-shadow: 0 0 28px rgba(228, 189, 104, 0.25);
   background: transparent !important;
 }
 .cal-thumb.is-fallback {
   object-fit: contain !important;
-  padding: 5px;
+  padding: 2px;
   border-radius: 50% !important;
+  clip-path: circle(46% at 50% 50%);
   background: radial-gradient(circle, rgba(128, 38, 34, 0.6), #120E10) !important;
   border: 1px solid rgba(228, 189, 104, 0.32);
+}
+
+/* v5.4.1: Sleek Floating Frosted Glass Mobile Menu Dropdown */
+@media (max-width: 860px) {
+  .site-header .nav-links.open {
+    display: flex !important;
+    flex-direction: column;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    z-index: 600;
+    padding: 12px;
+    gap: 4px;
+    border-radius: 20px;
+    background: rgba(12, 12, 18, 0.94) !important;
+    backdrop-filter: blur(26px) saturate(145%);
+    -webkit-backdrop-filter: blur(26px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    animation: aiMsgIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .site-header .nav-links.open a {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: rgba(245, 243, 239, 0.92);
+    transition: background-color 0.16s, color 0.16s;
+  }
+  .site-header .nav-links.open a:hover,
+  .site-header .nav-links.open a.active {
+    background: rgba(255, 84, 54, 0.14);
+    color: var(--ember);
+  }
+  [data-theme="light"] .site-header .nav-links.open {
+    background: rgba(252, 248, 242, 0.96) !important;
+    border-color: rgba(58, 42, 28, 0.18) !important;
+    box-shadow: 0 18px 46px rgba(35, 26, 20, 0.18);
+  }
+  [data-theme="light"] .site-header .nav-links.open a {
+    color: #231A14 !important;
+  }
+  [data-theme="light"] .site-header .nav-links.open a:hover,
+  [data-theme="light"] .site-header .nav-links.open a.active {
+    background: rgba(180, 56, 30, 0.1);
+    color: #B4381E !important;
+  }
 }
 
 /* P2: Clean Word-Boundary Excerpt Clamping & Non-Wrapping Pagination Buttons */

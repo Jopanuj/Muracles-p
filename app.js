@@ -1428,7 +1428,7 @@ function navigateModal(delta) {
 // =====================================================================
 function toggleTheme() {
   state.theme = state.theme === 'light' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : '');
+  document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
   el('theme-icon-moon').style.display = state.theme === 'dark' ? 'none' : 'block';
   el('theme-icon-sun').style.display = state.theme === 'dark' ? 'block' : 'none';
 }
@@ -1570,8 +1570,32 @@ function bindEvents() {
     el('explore').scrollIntoView({ behavior: 'smooth' });
     window.setTimeout(() => el('filter-search').focus(), 220);
   });
-  el('mobile-menu-btn').addEventListener('click', () => el('nav-links').classList.toggle('open'));
-  el('nav-links').addEventListener('click', () => el('nav-links').classList.remove('open'));
+  const mobileMenuBtn = el('mobile-menu-btn');
+  const navLinksEl = el('nav-links');
+  mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  mobileMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = navLinksEl.classList.toggle('open');
+    mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+  });
+  navLinksEl.addEventListener('click', (e) => {
+    if (e.target.closest('a')) {
+      navLinksEl.classList.remove('open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (navLinksEl.classList.contains('open') && !e.target.closest('.header-inner')) {
+      navLinksEl.classList.remove('open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navLinksEl.classList.contains('open')) {
+      navLinksEl.classList.remove('open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
 
   el('saint-modal').addEventListener('click', (e) => { if (e.target === el('saint-modal')) closeSaintModal(); });
   el('modal-close-btn').addEventListener('click', closeSaintModal);
@@ -2004,6 +2028,10 @@ function applySiteConfigOverrides(cfg) {
 }
 
 async function fetchLiveSiteConfig() {
+  // Only fetch live config once the owner deploys & connects the private Admin Worker
+  try {
+    if (localStorage.getItem('mp_admin_worker_ready') !== '1') return;
+  } catch { return; }
   try {
     const resp = await fetch(`${ADMIN_WORKER_URL}/config`, { method: 'GET' });
     if (!resp.ok) return;
@@ -2078,6 +2106,7 @@ function initAdminStudio() {
         return;
       }
       adminSessionToken = data.token;
+      try { localStorage.setItem('mp_admin_worker_ready', '1'); } catch {}
       el('admin-pass').value = '';
       loginForm.hidden = true;
       dash.hidden = false;
