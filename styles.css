@@ -4297,5 +4297,494 @@ main, .site-footer {
   }
 }
 
+/* =====================================================================
+   v5 SPATIAL GLASS, WEBGL & HOLOGRAPHIC BENTO SYSTEM
+   Real-time Three.js GLSL canvas behind frosted glass panels, floating
+   capsule navbar, oversized chromatic-edge typography, non-overlapping
+   2x2 holographic deck, metallic reflections, 3D tilt, and Bento Grid.
+   ===================================================================== */
+
+:root {
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Live Full-Viewport Three.js WebGL & Custom GLSL Canvas */
+.webgl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+/* Let the WebGL volumetric nebula, 3D relic & constellation show through! */
+[data-theme="dark"] body,
+[data-theme="dark"] .hero,
+[data-theme="dark"] .manifesto-section,
+[data-theme="dark"] .section {
+  background: transparent !important;
+}
+[data-theme="dark"] .section-alt {
+  background: rgba(8, 8, 13, 0.42) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+[data-theme="dark"] .ambient-glow,
+[data-theme="dark"] .aurora-stage,
+[data-theme="dark"] .hero-overlay {
+  display: none;
+}
+html.no-webgl [data-theme="dark"] .ambient-glow,
+html.no-webgl [data-theme="dark"] .aurora-stage,
+html.no-webgl [data-theme="dark"] .hero-overlay {
+  display: block;
+}
+[data-theme="dark"] .hero-bg {
+  opacity: 0.09;
+  mix-blend-mode: luminosity;
+}
+
+/* Floating Glass Capsule Navbar */
+.site-header {
+  top: 12px !important;
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding-inline: 12px;
+  pointer-events: none;
+}
+.site-header .header-inner {
+  pointer-events: auto;
+  min-height: 60px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(11, 11, 16, 0.56);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+[data-theme="light"] .site-header .header-inner {
+  background: rgba(250, 246, 240, 0.78);
+  border-color: rgba(58, 42, 28, 0.16);
+  box-shadow: 0 12px 32px rgba(35, 26, 20, 0.1);
+}
+.site-header.scrolled .header-inner {
+  border-color: rgba(255, 84, 54, 0.28);
+  background: rgba(9, 9, 14, 0.76);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Scroll-Driven HUD Chapter Indicator */
+.hud-chapter {
+  position: fixed;
+  left: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 410;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(10, 10, 15, 0.64);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(245, 243, 239, 0.85);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+.hud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ember);
+  box-shadow: 0 0 10px var(--ember);
+  animation: diamondPulse 2.2s ease-in-out infinite;
+}
+.hud-num { color: var(--gold-bright); font-weight: 600; }
+.hud-sep { color: rgba(255, 255, 255, 0.28); }
+[data-theme="light"] .hud-chapter {
+  background: rgba(255, 252, 246, 0.86);
+  border-color: rgba(58, 42, 28, 0.16);
+  color: #231A14;
+}
+
+/* Spatial Hero & Subtle Chromatic Aberration Edge Offset */
+.hero {
+  min-height: clamp(620px, 88vh, 860px);
+  padding: clamp(92px, 11vh, 118px) 0 clamp(54px, 7vh, 76px);
+  border-bottom: none;
+}
+.hero-telemetry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 14, 20, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 243, 239, 0.86);
+}
+.hero-title.chromatic-title {
+  font-size: clamp(3.05rem, 6.7vw, 5.65rem);
+  line-height: 0.94;
+  letter-spacing: -0.048em;
+  text-shadow:
+    -1.4px 0 rgba(255, 84, 54, 0.34),
+    1.4px 0 rgba(88, 198, 255, 0.28),
+    0 18px 46px rgba(0, 0, 0, 0.45);
+  transition: text-shadow 0.3s ease;
+}
+.hero-title.chromatic-title:hover {
+  text-shadow:
+    -2.2px 0 rgba(255, 84, 54, 0.52),
+    2.2px 0 rgba(88, 198, 255, 0.42),
+    0 22px 52px rgba(0, 0, 0, 0.55);
+}
+.hero-link-pill span {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--ember);
+  margin-right: 6px;
+}
+
+/* Clean Non-Overlapping 2x2 Holographic Art Deck */
+.hero-collage.hero-bento-deck {
+  position: relative;
+  height: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  perspective: 1100px;
+  padding: 6px;
+}
+.hero-bento-deck .collage-card {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 205px !important;
+  margin: 0 !important;
+  padding: 6px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.09), rgba(14, 14, 20, 0.52)) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.32s ease !important;
+  animation: collageSnapIn 0.55s var(--ease) both !important;
+}
+.hero-bento-deck .collage-card:nth-child(2) { animation-delay: 0.08s !important; margin-top: 18px !important; }
+.hero-bento-deck .collage-card:nth-child(3) { animation-delay: 0.14s !important; margin-top: -18px !important; }
+.hero-bento-deck .collage-card:nth-child(4) { animation-delay: 0.2s !important; }
+.hero-bento-deck .collage-card:hover {
+  border-color: rgba(255, 84, 54, 0.62) !important;
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.66),
+    -1.5px 0 18px rgba(255, 84, 54, 0.22),
+    1.5px 0 18px rgba(96, 198, 255, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.holo-index {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(8, 8, 12, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  letter-spacing: 0.08em;
+}
+.hero-bento-deck .collage-card .collage-label {
+  top: auto !important;
+  bottom: 12px !important;
+  left: 12px !important;
+  right: 12px !important;
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  letter-spacing: 0.08em;
+  background: rgba(8, 8, 12, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Holographic Iridescent Metallic Reflection Border on Glass Cards */
+.holo-card::before,
+.bento-tile::before,
+.artwork-card::before,
+.saint-card::before,
+.filter-panel::before,
+.bible-reader::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 84, 54, 0.12) 30%,
+    rgba(255, 255, 255, 0.03) 55%,
+    rgba(96, 198, 255, 0.14) 80%,
+    rgba(228, 189, 104, 0.24) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.52;
+  transition: opacity 0.28s ease;
+}
+.holo-card:hover::before,
+.bento-tile:hover::before,
+.artwork-card:hover::before,
+.saint-card:hover::before {
+  opacity: 1;
+}
+
+/* True Futuristic Glass Bento Grid (#manifesto) */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.bento-tile,
+.bento-feast {
+  position: relative;
+  border-radius: 20px;
+  padding: 26px;
+  background: linear-gradient(155deg, rgba(22, 22, 30, 0.62), rgba(10, 10, 16, 0.52));
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.3s ease;
+  overflow: hidden;
+}
+[data-theme="light"] .bento-tile,
+[data-theme="light"] .bento-feast {
+  background: rgba(255, 252, 246, 0.85);
+  border-color: rgba(58, 42, 28, 0.14);
+  box-shadow: 0 14px 36px rgba(35, 26, 20, 0.08);
+}
+.bento-manifesto {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.bento-feast {
+  grid-column: span 1;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+.bento-feast .feast-today-media {
+  aspect-ratio: 4 / 3;
+}
+.bento-feast .feast-today-body {
+  padding: 18px 20px 20px;
+}
+.bento-hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+.hud-live {
+  color: var(--gold-bright);
+  border-color: rgba(228, 189, 104, 0.28);
+  background: rgba(228, 189, 104, 0.08);
+}
+.hud-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ADE80;
+  box-shadow: 0 0 8px #4ADE80;
+}
+
+.bento-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 148px;
+  padding: 20px 22px;
+}
+.bento-stat-code {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+.bento-stat strong {
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 3.2vw, 2.95rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  margin: 10px 0 6px;
+}
+.bento-stat-accent {
+  background: linear-gradient(155deg, rgba(255, 84, 54, 0.18), rgba(14, 14, 22, 0.72));
+  border-color: rgba(255, 84, 54, 0.34);
+}
+.bento-stat-accent strong {
+  color: var(--ember);
+  text-shadow: 0 0 28px rgba(255, 84, 54, 0.35);
+}
+.bento-stat-label {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+/* Frosted Glass Elevation across All App Modules */
+[data-theme="dark"] .artwork-card,
+[data-theme="dark"] .saint-card,
+[data-theme="dark"] .filter-panel,
+[data-theme="dark"] .bible-reader,
+[data-theme="dark"] .cal-card,
+[data-theme="dark"] .mtype-card,
+[data-theme="dark"] .cat-entry,
+[data-theme="dark"] .uni-card,
+[data-theme="dark"] .modal-sheet,
+[data-theme="dark"] .ai-drawer {
+  position: relative;
+  background: rgba(13, 13, 20, 0.62) !important;
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+[data-theme="dark"] .artwork-card,
+[data-theme="dark"] .saint-card,
+[data-theme="dark"] .mtype-card,
+[data-theme="dark"] .cal-card {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+}
+[data-theme="dark"] .artwork-card:hover,
+[data-theme="dark"] .saint-card:hover,
+[data-theme="dark"] .mtype-card:hover,
+[data-theme="dark"] .cal-card:hover {
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.58),
+    -1px 0 14px rgba(255, 84, 54, 0.16),
+    1px 0 14px rgba(96, 198, 255, 0.14);
+}
+
+/* Subtle Frosted Marquee Ribbon */
+.marquee-band {
+  background: rgba(12, 12, 18, 0.48);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.marquee-item {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+
+/* Responsive Bento & Holographic Deck */
+@media (max-width: 1024px) {
+  .bento-manifesto { grid-column: span 2; }
+  .bento-feast { grid-column: span 2; }
+  .hud-chapter { display: none; }
+}
+
+@media (max-width: 820px) {
+  .site-header {
+    top: 8px !important;
+    padding-inline: 8px;
+  }
+  .site-header .header-inner {
+    min-height: 54px;
+    padding: 0 12px;
+  }
+  .hero {
+    padding: 82px 0 38px;
+    min-height: auto;
+  }
+  .hero-bento-deck {
+    gap: 10px;
+    padding: 0;
+  }
+  .hero-bento-deck .collage-card {
+    height: 146px !important;
+    margin-top: 0 !important;
+  }
+  .hero-bento-deck .collage-card:nth-child(2),
+  .hero-bento-deck .collage-card:nth-child(3) {
+    margin-top: 0 !important;
+  }
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .bento-manifesto,
+  .bento-feast {
+    grid-column: span 2;
+  }
+  .bento-tile { padding: 20px; }
+  .bento-stat { min-height: 122px; padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bento-deck .collage-card,
+  .bento-tile,
+  .hud-dot {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+
 
 

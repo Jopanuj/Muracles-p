@@ -7,8 +7,9 @@ import {
   MONTHS
 } from './data/index.js';
 import { CATHOLIC_BIBLE_BOOKS, FEATURED_PASSAGES } from './data/bible-index.js';
-import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226e';
+import { UI_TRANSLATIONS, WORLD_LANGUAGES } from './data/i18n.js?v=20261226f';
 import { answerQuestion } from './assistant.js';
+import { initWebGLScene } from './scene3d.js?v=20261226f';
 
 const FALLBACK_PORTRAIT = './assets/logo.jpg';
 const FALLBACK_ART = './assets/manuscript.jpg';
@@ -246,14 +247,70 @@ function initInteractiveMotion(reducedMotion) {
     });
   }
 
-  // Cursor-tracking radial spotlight glow on interactive cards
+  // Cursor-tracking radial spotlight glow + real 3D perspective hover tilt on glass cards
+  let activeTiltCard = null;
   document.addEventListener('pointermove', (e) => {
-    const card = e.target.closest?.('.saint-card, .artwork-card, .cat-entry, .mtype-card, .cal-card, .uni-card, .feast-today-card');
+    const card = e.target.closest?.('.tilt-card, .saint-card, .artwork-card, .cat-entry, .mtype-card, .cal-card, .uni-card, .feast-today-card');
+    if (activeTiltCard && activeTiltCard !== card) {
+      activeTiltCard.style.removeProperty('--tilt-x');
+      activeTiltCard.style.removeProperty('--tilt-y');
+      activeTiltCard = null;
+    }
     if (!card) return;
     const rect = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    const lx = e.clientX - rect.left;
+    const ly = e.clientY - rect.top;
+    card.style.setProperty('--mx', `${lx}px`);
+    card.style.setProperty('--my', `${ly}px`);
+
+    if (rect.width >= 140 && rect.height >= 90) {
+      const px = lx / Math.max(1, rect.width) - 0.5;
+      const py = ly / Math.max(1, rect.height) - 0.5;
+      const maxDeg = card.classList.contains('holo-card') ? 10 : card.classList.contains('bento-tile') ? 4.5 : 6;
+      card.style.setProperty('--tilt-x', `${(-py * maxDeg).toFixed(2)}deg`);
+      card.style.setProperty('--tilt-y', `${(px * maxDeg).toFixed(2)}deg`);
+      activeTiltCard = card;
+    }
   }, { passive: true });
+
+  document.addEventListener('pointerleave', () => {
+    if (activeTiltCard) {
+      activeTiltCard.style.removeProperty('--tilt-x');
+      activeTiltCard.style.removeProperty('--tilt-y');
+      activeTiltCard = null;
+    }
+  });
+
+  // Live Scroll-Driven HUD Chapter Indicator
+  const hudNum = el('hud-num');
+  const hudLabel = el('hud-label');
+  const sections = [
+    { id: 'top', num: '01', label: 'ORIGIN' },
+    { id: 'manifesto', num: '02', label: 'ARCHIVE' },
+    { id: 'miracles-gallery', num: '03', label: 'GALLERY' },
+    { id: 'explore', num: '04', label: 'SAINTS' },
+    { id: 'bible', num: '05', label: 'SCRIPTURE' },
+    { id: 'universal', num: '06', label: 'INDEX 15K' },
+    { id: 'calendar', num: '07', label: 'CALENDAR' },
+    { id: 'guide', num: '08', label: 'PROTOCOL' }
+  ];
+  if (hudNum && hudLabel && 'IntersectionObserver' in window) {
+    const chObs = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const hit = sections.find((s) => s.id === entry.target.id);
+          if (hit) {
+            hudNum.textContent = hit.num;
+            hudLabel.textContent = hit.label;
+          }
+        }
+      }
+    }, { rootMargin: '-38% 0px -52% 0px', threshold: 0 });
+    for (const s of sections) {
+      const node = el(s.id);
+      if (node) chObs.observe(node);
+    }
+  }
 }
 
 // =====================================================================
@@ -1814,6 +1871,7 @@ function init() {
   }
   bindEvents();
   initScrollExperience();
+  initWebGLScene();
   void loadExtendedSaints();
   void initCatalog10k();
 
