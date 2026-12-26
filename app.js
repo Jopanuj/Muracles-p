@@ -1647,7 +1647,7 @@ function renderCatalog10k() {
   if (!grid || !status || !moreWrap) return;
 
   if (!catalogState.loaded) {
-    status.textContent = 'Loading stored 14,546 saints & miracles catalog…';
+    status.textContent = 'Loading stored 15,103 saints & miracles catalog…';
     return;
   }
 
@@ -1698,7 +1698,7 @@ function renderCatalog10k() {
 
 async function initCatalog10k() {
   try {
-    const resp = await fetch('./data/catalog-10k.json?v=20261225i');
+    const resp = await fetch('./data/catalog-10k.json?v=20261226a');
     if (!resp.ok) throw new Error('Catalog fetch failed');
     const data = await resp.json();
     catalogState.categories = data.categories || {};
